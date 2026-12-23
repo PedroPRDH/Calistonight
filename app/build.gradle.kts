@@ -24,7 +24,8 @@ android {
         compose = true
     }
     packaging {
-        // Bouncy Castle ships this file in several jars.
+        // Bouncy Castle ships these files in several jars. Keep one copy of its license.
+        resources.pickFirsts += setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md")
         resources.excludes += "META-INF/versions/9/OSGI-INF/MANIFEST.MF"
     }
 }
