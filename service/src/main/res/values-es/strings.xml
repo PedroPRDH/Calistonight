@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_server">Servidor</string>
+    <string name="channel_pairing">Pedidos de emparejamiento</string>
+    <string name="server_title">Calistonight está encendido</string>
+    <string name="server_text">Los equipos con Moonlight de tu red pueden conectarse.</string>
+    <string name="pin_title">Pedido de emparejamiento</string>
+    <string name="pin_text">Tocá para escribir el PIN que muestra %1$s</string>
+</resources>

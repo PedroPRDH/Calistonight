@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="state_stopped">Servidor detenido</string>
+    <string name="state_starting">Iniciando… (la primera vez tarda unos segundos)</string>
+    <string name="state_running">Servidor activo como “%1$s”</string>
+    <string name="state_failed">No se pudo iniciar el servidor: %1$s</string>
+    <string name="start">Iniciar servidor</string>
+    <string name="stop">Detener servidor</string>
+    <string name="addresses">Dirección: %1$s</string>
+    <string name="no_address">Sin red. Conectate a un Wi-Fi.</string>
+    <string name="discovery_pending">Anunciando en la red…</string>
+    <string name="discovery_announced">Visible en Moonlight dentro de esta red.</string>
+    <string name="discovery_failed">No se pudo anunciar. Agregá esta dirección a mano en Moonlight.</string>
+    <string name="pin_heading">%1$s (%2$s) quiere emparejarse</string>
+    <string name="pin_label">PIN de 4 dígitos que muestra Moonlight</string>
+    <string name="pin_confirm">Emparejar</string>
+    <string name="pin_cancel">Cancelar</string>
+    <string name="paired_heading">Equipos emparejados</string>
+    <string name="paired_none">Todavía ninguno.</string>
+    <string name="unpair_all">Olvidar todos los equipos</string>
+    <string name="need_local_network">Permití el acceso a la red local para que otros equipos puedan conectarse.</string>
+    <string name="phase_note">Versión inicial: el emparejamiento funciona; el video y el audio todavía no están hechos.</string>
+</resources>

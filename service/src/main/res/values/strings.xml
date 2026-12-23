@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_server">Server</string>
+    <string name="channel_pairing">Pairing requests</string>
+    <string name="server_title">Calistonight is on</string>
+    <string name="server_text">Moonlight devices on your network can connect.</string>
+    <string name="pin_title">Pairing request</string>
+    <string name="pin_text">Tap to type the PIN shown by %1$s</string>
+</resources>

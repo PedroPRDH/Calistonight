@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Calistonight</string>
+    <string name="state_stopped">Server stopped</string>
+    <string name="state_starting">Starting… (the first time takes a few seconds)</string>
+    <string name="state_running">Server running as “%1$s”</string>
+    <string name="state_failed">The server could not start: %1$s</string>
+    <string name="start">Start server</string>
+    <string name="stop">Stop server</string>
+    <string name="addresses">Address: %1$s</string>
+    <string name="no_address">No network. Connect to Wi-Fi.</string>
+    <string name="discovery_pending">Announcing on the network…</string>
+    <string name="discovery_announced">Visible in Moonlight on this network.</string>
+    <string name="discovery_failed">Could not announce. Add this address by hand in Moonlight.</string>
+    <string name="pin_heading">%1$s (%2$s) wants to pair</string>
+    <string name="pin_label">4-digit PIN shown by Moonlight</string>
+    <string name="pin_confirm">Pair</string>
+    <string name="pin_cancel">Cancel</string>
+    <string name="paired_heading">Paired devices</string>
+    <string name="paired_none">None yet.</string>
+    <string name="unpair_all">Forget all devices</string>
+    <string name="need_local_network">Allow access to the local network so other devices can connect.</string>
+    <string name="phase_note">Early version: pairing works, video and audio are not implemented yet.</string>
+</resources>
