@@ -5,11 +5,11 @@
 - 6 tests JVM de emparejamiento (`PairingTest`).
 - `tools/interop/run.sh`: el código oficial del cliente empareja con clave RSA y EC, lee `/applist`,
   y rechaza un PIN incorrecto y un cliente no emparejado.
-- `discovery` y `service` compilan contra la API de Android 17.
+- GitHub Actions compila todo el proyecto (incluida la UI Compose), corre los tests y la prueba con el
+  cliente oficial, y genera el APK de depuración.
 
 ## Sin verificar
 
-- La compilación con Gradle y la UI Compose: las hace GitHub Actions (`.github/workflows/build.yml`).
 - La app en una tablet real y un Moonlight real contra ella (mDNS, permisos, notificaciones).
 
 ## Pendiente de la Fase 1
