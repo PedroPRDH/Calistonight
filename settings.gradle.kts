@@ -20,8 +20,9 @@ include(
     ":app",
     ":service",
     ":discovery",
+    ":media",
     ":core:crypto",
     ":protocol:pairing",
-    ":protocol:nvhttp",
+    ":protocol:nvhttp", ":protocol:stream", ":native",
     ":tools:devhost",
 )

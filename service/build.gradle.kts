@@ -17,5 +17,8 @@ android {
 
 dependencies {
     implementation(project(":discovery"))
+    implementation(project(":media"))
+    // The ENet library that protocol/stream loads.
+    implementation(project(":native"))
     implementation(project(":protocol:nvhttp"))
 }

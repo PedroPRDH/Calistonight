@@ -19,5 +19,15 @@
     <string name="paired_none">Todavía ninguno.</string>
     <string name="unpair_all">Olvidar todos los equipos</string>
     <string name="need_local_network">Permití el acceso a la red local para que otros equipos puedan conectarse.</string>
-    <string name="phase_note">Versión inicial: el emparejamiento funciona; el video y el audio todavía no están hechos.</string>
+    <string name="phase_note">El video es nuevo y todavía no hay sonido ni control remoto.</string>
+    <string name="capture_ready">La captura de pantalla está permitida. Abrí “Desktop” en Moonlight.</string>
+    <string name="capture_needed">Sin captura de pantalla los equipos se emparejan, pero no hay transmisión.</string>
+    <string name="capture_allow">Permitir captura de pantalla</string>
+    <string name="streaming_to">Transmitiendo a %1$s</string>
+    <string name="video_heading">Límites de video</string>
+    <string name="max_resolution">Resolución máxima</string>
+    <string name="max_fps">Cuadros por segundo máximos</string>
+    <string name="max_bitrate">Bitrate máximo</string>
+    <string name="automatic">Auto</string>
+    <string name="video_note">“Auto” usa lo que pida Moonlight. Los cambios valen desde la próxima transmisión. La pantalla queda encendida mientras la captura está permitida, porque bloquear la tablet la corta.</string>
 </resources>
