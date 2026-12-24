@@ -16,6 +16,11 @@ Equipo de prueba: Xiaomi Pad 8 (3200×2136, 3:2; Snapdragon 8s Gen 4; HyperOS 3)
 - Que un decodificador real muestre la salida del codificador de la tablet.
 - Cuánto tarda cada cuadro, fluidez a 60 FPS y consumo.
 
+## Actualizador
+
+La app consulta el último release de GitHub (etiqueta `v<versionCode>`, archivo `calistonight.apk`) e
+instala con PackageInstaller. Sin probar en un equipo real.
+
 ## Sigue
 
 1. Probar el video en la tablet: 720p y 1080p, con la pantalla quieta y en movimiento, girando la tablet,
@@ -27,4 +32,4 @@ Equipo de prueba: Xiaomi Pad 8 (3200×2136, 3:2; Snapdragon 8s Gen 4; HyperOS 3)
 
 - Sin audio ni entrada. Solo H.264. Sin control de bitrate adaptativo.
 - La imagen 3:2 de la tablet lleva barras negras en una transmisión 16:9.
-- El APK de depuración de CI usa una clave distinta en cada compilación: no se actualiza encima del anterior.
+- Sin los secretos de firma, el APK de CI usa una clave distinta en cada compilación y no se actualiza encima.

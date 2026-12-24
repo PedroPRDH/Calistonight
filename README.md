@@ -19,16 +19,21 @@ Calistonight convierte una tablet Android (10 o superior) en un host compatible 
 
 ## Probar
 
-1. Bajá el APK: pestaña **Actions** → última ejecución de `build` → artefacto `calistonight-debug-apk`
-   (hay que estar con la sesión de GitHub iniciada). Es un ZIP con el APK adentro.
-2. Instalalo en la tablet. Si Android no deja actualizar la versión anterior, desinstalala primero
-   (cada compilación de GitHub firma con una clave de depuración distinta) y volvé a emparejar.
+1. Bajá `calistonight.apk` de la [última versión](https://github.com/PedroPRDH/Calistonight/releases/latest).
+2. Instalalo en la tablet. Las siguientes versiones se instalan desde la app, con **Actualizar**.
+   Si tenías una anterior firmada con otra clave, desinstalala primero y volvé a emparejar.
 3. Tocá **Iniciar servidor** y aceptá la captura de pantalla.
 4. En Moonlight, en la misma red Wi-Fi, elegí la tablet (o agregala por IP) y emparejá con el PIN.
 5. Abrí **Desktop**.
 
 Android corta la captura cuando se bloquea la tablet; por eso la pantalla queda encendida (atenuada) mientras
 está permitida. En HyperOS/MIUI conviene además poner la batería de Calistonight en «Sin restricciones».
+
+## Versiones y firma
+
+Cada push a `main` publica un release si el repositorio tiene los secretos `SIGNING_KEYSTORE_BASE64`
+(un keystore PKCS12 en base64, alias `calistonight`) y `SIGNING_PASSWORD`. La clave no va en el repositorio:
+si se pierde, hay que generar otra y reinstalar la app.
 
 ## Compilar
 

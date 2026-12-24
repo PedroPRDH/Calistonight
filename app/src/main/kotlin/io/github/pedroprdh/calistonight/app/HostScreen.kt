@@ -100,6 +100,7 @@ fun HostScreen() {
             status.pinPrompt?.let { PinCard(it) }
             VideoSection()
             PairedSection(status.pairedDevices, onForget = { HostRuntime.unpairAll(context) })
+            UpdateSection()
             Text(stringResource(R.string.phase_note), style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -209,6 +210,48 @@ private fun Choices(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun UpdateSection() {
+    val context = LocalContext.current
+    var state by remember { mutableStateOf(Updater.state) }
+    DisposableEffect(context) {
+        val subscription = Updater.observe { context.mainExecutor.execute { state = Updater.state } }
+        // Once per process; afterwards the button asks again.
+        if (Updater.state == UpdateState.Idle) Updater.check(context)
+        onDispose { subscription.close() }
+    }
+
+    Text(
+        stringResource(R.string.version, Updater.installedVersion(context)),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    when (val current = state) {
+        UpdateState.Idle -> Unit
+        UpdateState.Checking -> Text(stringResource(R.string.update_checking))
+        UpdateState.UpToDate -> Text(stringResource(R.string.update_none))
+        is UpdateState.Available -> {
+            Text(stringResource(R.string.update_available, current.release.versionName))
+            Button(onClick = { Updater.install(context, current.release) }) {
+                Text(stringResource(R.string.update_install))
+            }
+        }
+        is UpdateState.Downloading -> Text(stringResource(R.string.update_downloading, current.percent))
+        is UpdateState.Confirming -> {
+            Text(stringResource(R.string.update_confirm))
+            TextButton(onClick = { Updater.install(context, current.release) }) {
+                Text(stringResource(R.string.update_retry))
+            }
+        }
+        is UpdateState.Failed -> Text(
+            stringResource(R.string.update_failed, current.message),
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    if (state !is UpdateState.Checking && state !is UpdateState.Downloading && state !is UpdateState.Confirming) {
+        TextButton(onClick = { Updater.check(context) }) { Text(stringResource(R.string.update_check)) }
     }
 }
 
