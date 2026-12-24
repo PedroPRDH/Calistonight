@@ -43,10 +43,11 @@ jobs:
           name: calistonight-apk
           path: calistonight.apk
 
-  # What the app's "check for updates" looks for.
+  # Every push to main becomes a release. Without the signing secrets it is a
+  # pre-release, which the app's updater ignores: it could not be installed on top.
   release:
     needs: [build, interop]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.build.outputs.signed == 'true'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -56,11 +57,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NUMBER: ${{ github.run_number }}
+          SIGNED: ${{ needs.build.outputs.signed }}
         run: |
           gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name calistonight-apk
           code=$((100 + NUMBER))
+          options=()
+          if [ "$SIGNED" != "true" ]; then
+            options=(--prerelease --notes "Sin firma fija: para instalarlo hay que desinstalar la versión anterior. / Unsigned: uninstall the previous version first.")
+          fi
           gh release create "v$code" calistonight.apk --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "0.2.$code" --generate-notes
+            --target "$GITHUB_SHA" --title "0.2.$code" --generate-notes "${options[@]}"
 
   interop:
     runs-on: ubuntu-latest
