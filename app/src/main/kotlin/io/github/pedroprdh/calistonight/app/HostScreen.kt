@@ -2,8 +2,11 @@
 package io.github.pedroprdh.calistonight.app
 
 import android.Manifest
+import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionConfig
+import android.media.projection.MediaProjectionManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -15,11 +18,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -43,6 +48,7 @@ import io.github.pedroprdh.calistonight.service.HostRuntime
 import io.github.pedroprdh.calistonight.service.HostState
 import io.github.pedroprdh.calistonight.service.HostStatus
 import io.github.pedroprdh.calistonight.service.PinPrompt
+import io.github.pedroprdh.calistonight.service.VideoSettings
 
 @Composable
 fun HostScreen() {
@@ -50,10 +56,21 @@ fun HostScreen() {
     val status = rememberHostStatus(context)
     var localNetworkDenied by rememberSaveable { mutableStateOf(false) }
 
+    val screenCapture = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        val consent = it.data
+        if (it.resultCode == Activity.RESULT_OK && consent != null) {
+            HostRuntime.start(context, it.resultCode, consent)
+        } else {
+            // Pairing still works without it.
+            HostRuntime.start(context)
+        }
+    }
+    val askForCapture = { screenCapture.launch(screenCaptureIntent(context)) }
+
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         // Notifications are optional; without local network access nobody can reach the host.
         localNetworkDenied = missingPermissions(context).contains(Manifest.permission.ACCESS_LOCAL_NETWORK)
-        if (!localNetworkDenied) HostRuntime.start(context)
+        if (!localNetworkDenied) askForCapture()
     }
 
     Scaffold { insets ->
@@ -72,15 +89,18 @@ fun HostScreen() {
                 status = status,
                 onStart = {
                     val missing = missingPermissions(context)
-                    if (missing.isEmpty()) HostRuntime.start(context) else permissions.launch(missing.toTypedArray())
+                    if (missing.isEmpty()) askForCapture() else permissions.launch(missing.toTypedArray())
                 },
                 onStop = { HostRuntime.stop(context) },
+                onAllowCapture = askForCapture,
             )
             if (localNetworkDenied) {
                 Text(stringResource(R.string.need_local_network), color = MaterialTheme.colorScheme.error)
             }
             status.pinPrompt?.let { PinCard(it) }
+            VideoSection()
             PairedSection(status.pairedDevices, onForget = { HostRuntime.unpairAll(context) })
+            UpdateSection()
             Text(stringResource(R.string.phase_note), style = MaterialTheme.typography.bodySmall)
         }
     }
@@ -97,7 +117,12 @@ private fun rememberHostStatus(context: Context): HostStatus {
 }
 
 @Composable
-private fun ServerSection(status: HostStatus, onStart: () -> Unit, onStop: () -> Unit) {
+private fun ServerSection(
+    status: HostStatus,
+    onStart: () -> Unit,
+    onStop: () -> Unit,
+    onAllowCapture: () -> Unit,
+) {
     val running = status.state == HostState.RUNNING
     Text(
         when (status.state) {
@@ -125,10 +150,108 @@ private fun ServerSection(status: HostStatus, onStart: () -> Unit, onStop: () ->
                 },
             ),
         )
+        if (status.captureAllowed) {
+            Text(
+                status.streamingTo?.let { stringResource(R.string.streaming_to, it) }
+                    ?: stringResource(R.string.capture_ready),
+            )
+        } else {
+            Text(stringResource(R.string.capture_needed), color = MaterialTheme.colorScheme.error)
+            Button(onClick = onAllowCapture) { Text(stringResource(R.string.capture_allow)) }
+        }
     }
     val active = running || status.state == HostState.STARTING
     Button(onClick = if (active) onStop else onStart) {
         Text(stringResource(if (active) R.string.stop else R.string.start))
+    }
+}
+
+/** Ceilings for the next stream; the client chooses its settings below them. */
+@Composable
+private fun VideoSection() {
+    val context = LocalContext.current
+    var settings by remember { mutableStateOf(VideoSettings.load(context)) }
+    val change = { new: VideoSettings ->
+        settings = new
+        new.save(context)
+    }
+    Text(stringResource(R.string.video_heading), style = MaterialTheme.typography.titleMedium)
+    Choices(R.string.max_resolution, listOf(0, 720, 1080, 1440), settings.maxHeight, { "${it}p" }) {
+        change(settings.copy(maxHeight = it))
+    }
+    Choices(R.string.max_fps, listOf(0, 30, 60), settings.maxFps, { "$it" }) {
+        change(settings.copy(maxFps = it))
+    }
+    Choices(R.string.max_bitrate, listOf(0, 5, 10, 20, 40), settings.maxMbps, { "$it Mbps" }) {
+        change(settings.copy(maxMbps = it))
+    }
+    Text(stringResource(R.string.video_note), style = MaterialTheme.typography.bodySmall)
+}
+
+@Composable
+private fun Choices(
+    title: Int,
+    values: List<Int>,
+    selected: Int,
+    label: (Int) -> String,
+    onSelect: (Int) -> Unit,
+) {
+    Column {
+        Text(stringResource(title))
+        Row(
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            values.forEach { value ->
+                FilterChip(
+                    selected = value == selected,
+                    onClick = { onSelect(value) },
+                    label = { Text(if (value == 0) stringResource(R.string.automatic) else label(value)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpdateSection() {
+    val context = LocalContext.current
+    var state by remember { mutableStateOf(Updater.state) }
+    DisposableEffect(context) {
+        val subscription = Updater.observe { context.mainExecutor.execute { state = Updater.state } }
+        // Once per process; afterwards the button asks again.
+        if (Updater.state == UpdateState.Idle) Updater.check(context)
+        onDispose { subscription.close() }
+    }
+
+    Text(
+        stringResource(R.string.version, Updater.installedVersion(context)),
+        style = MaterialTheme.typography.titleMedium,
+    )
+    when (val current = state) {
+        UpdateState.Idle -> Unit
+        UpdateState.Checking -> Text(stringResource(R.string.update_checking))
+        UpdateState.UpToDate -> Text(stringResource(R.string.update_none))
+        is UpdateState.Available -> {
+            Text(stringResource(R.string.update_available, current.release.versionName))
+            Button(onClick = { Updater.install(context, current.release) }) {
+                Text(stringResource(R.string.update_install))
+            }
+        }
+        is UpdateState.Downloading -> Text(stringResource(R.string.update_downloading, current.percent))
+        is UpdateState.Confirming -> {
+            Text(stringResource(R.string.update_confirm))
+            TextButton(onClick = { Updater.install(context, current.release) }) {
+                Text(stringResource(R.string.update_retry))
+            }
+        }
+        is UpdateState.Failed -> Text(
+            stringResource(R.string.update_failed, current.message),
+            color = MaterialTheme.colorScheme.error,
+        )
+    }
+    if (state !is UpdateState.Checking && state !is UpdateState.Downloading && state !is UpdateState.Confirming) {
+        TextButton(onClick = { Updater.check(context) }) { Text(stringResource(R.string.update_check)) }
     }
 }
 
@@ -170,6 +293,16 @@ private fun PairedSection(devices: List<String>, onForget: () -> Unit) {
         TextButton(onClick = onForget) { Text(stringResource(R.string.unpair_all)) }
     }
 }
+
+private fun screenCaptureIntent(context: Context) =
+    context.getSystemService(MediaProjectionManager::class.java).let {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            // The whole screen: a single app window is not what a remote desktop is for.
+            it.createScreenCaptureIntent(MediaProjectionConfig.createConfigForDefaultDisplay())
+        } else {
+            it.createScreenCaptureIntent()
+        }
+    }
 
 /** Runtime permissions this Android version needs and the app does not hold yet. */
 private fun missingPermissions(context: Context): List<String> = buildList {

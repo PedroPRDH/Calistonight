@@ -5,25 +5,25 @@ El protocolo vive en módulos sin Android, así se puede probar en una PC.
 ## Módulos actuales
 
 ```
-app/                 UI Compose: estado, iniciar/detener, PIN, equipos emparejados
-service/             Foreground Service (connectedDevice) y estado que observa la UI
+app/                 UI Compose: estado, iniciar/detener, PIN, límites de video, equipos emparejados
+service/             Foreground Service (connectedDevice + mediaProjection) y estado que observa la UI
+media/               MediaProjection → VirtualDisplay → MediaCodec H.264
 discovery/           mDNS _nvstream._tcp con NsdManager
+native/              ENet (C) y su puente JNI
 core/crypto/   JVM   certificados, AES, firmas, clientes emparejados
 protocol/
   pairing/     JVM   /pair y manejo del PIN
   nvhttp/      JVM   servidor HTTP/HTTPS: serverinfo, applist, launch, resume, cancel
-tools/devhost/ JVM   el mismo servidor, ejecutable en una PC
-tools/interop/ C     empareja con el código oficial de moonlight-common-c
+  stream/      JVM   RTSP, canal de control, paquetes de video y FEC
+tools/devhost/ JVM   el mismo host en una PC, con video sintético
+tools/interop/ C     empareja y transmite con el código oficial de moonlight-common-c
 ```
 
 ## Módulos previstos
 
 ```
-protocol/rtsp/       OPTIONS, DESCRIBE, SETUP, ANNOUNCE, PLAY
-session/             orquesta protocolo, media y entrada
-media/capture|video|audio/   MediaProjection, MediaCodec, AudioPlaybackCapture
-input/api|shizuku|root/      InputInjector y sus backends
-native/              RTP, FEC, cifrado y envío (C++: enet, nanors, opus)
+media/               AudioPlaybackCapture + Opus (fase 3)
+input/api|shizuku|root/      InputInjector y sus backends (fase 4)
 ```
 
 ## Puertos
@@ -32,9 +32,9 @@ native/              RTP, FEC, cifrado y envío (C++: enet, nanors, opus)
 | --- | --- | --- |
 | 47989 | TCP (HTTP) | serverinfo, emparejamiento |
 | 47984 | TCP (HTTPS, certificado de cliente) | clientes emparejados |
-| 48010 | TCP (RTSP) | negociación (Fase 2) |
-| 47998 | UDP | video (Fase 2) |
-| 47999 | UDP (ENet) | control (Fase 2/4) |
+| 48010 | TCP (RTSP) | negociación |
+| 47998 | UDP | video |
+| 47999 | UDP (ENet) | control (entrada en la Fase 4) |
 | 48000 | UDP | audio (Fase 3) |
 
 ## Decisiones
@@ -44,7 +44,11 @@ native/              RTP, FEC, cifrado y envío (C++: enet, nanors, opus)
 - Moonlight abre el canal ENet antes de recibir video, así que un control mínimo entra en la Fase 2.
 - El permiso de captura se pide al tocar «Iniciar servidor», no cuando llega el cliente.
 - Android 14+ permite un solo VirtualDisplay por consentimiento: entre sesiones se desconecta la Surface.
-- Resolución, FPS y bitrate los pide el cliente; los ajustes en el host llegan con el video.
+- Resolución, FPS y bitrate los pide el cliente; los ajustes del host son topes.
+- El cliente ya reserva el 20 % del bitrate para FEC: lo que pide para video se usa tal cual.
+- Video sin cifrar por ahora. La FEC es Reed-Solomon sobre GF(2^8) compatible con nanors, en Kotlin.
+- Un solo cliente a la vez, y solo la IP que hizo `/launch` puede usar la sesión.
+- Para H.264 el cliente no recorta el relleno de ceros del último paquete; es lo esperado.
 - Android 17 (`targetSdk 37`) exige el permiso `ACCESS_LOCAL_NETWORK`.
 
 ## Riesgos y validación temprana

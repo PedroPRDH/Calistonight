@@ -17,6 +17,12 @@ object Hex {
         }
     }
 
+    fun decodeOrNull(text: String): ByteArray? = try {
+        decode(text)
+    } catch (e: IllegalArgumentException) {
+        null
+    }
+
     /** @throws IllegalArgumentException if [text] is not valid hexadecimal. */
     fun decode(text: String): ByteArray {
         require(text.length % 2 == 0) { "Odd-length hex string" }

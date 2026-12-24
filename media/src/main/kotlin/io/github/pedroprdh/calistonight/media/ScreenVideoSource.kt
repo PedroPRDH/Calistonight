@@ -1,0 +1,281 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Encoder settings adapted from StreamDisplay.java of moonlight-host-android (c) Rasul
+// Nurmamedow, GPL-3.0.
+package io.github.pedroprdh.calistonight.media
+
+import android.content.Context
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.MediaCodec
+import android.media.MediaCodecInfo
+import android.media.MediaFormat
+import android.media.projection.MediaProjection
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Surface
+import io.github.pedroprdh.calistonight.stream.EncodedFrame
+import io.github.pedroprdh.calistonight.stream.FrameSink
+import io.github.pedroprdh.calistonight.stream.VideoConfig
+import io.github.pedroprdh.calistonight.stream.VideoSource
+import kotlin.concurrent.thread
+
+/** Ceilings on what a client may ask for. Zero means no ceiling. */
+data class VideoLimits(val maxHeight: Int = 0, val maxFps: Int = 0, val maxBitrateKbps: Int = 0)
+
+/**
+ * The screen as H.264: a [MediaProjection] mirrored into the input surface of a hardware
+ * encoder. The projection outlives streams; each stream gets its own encoder.
+ */
+class ScreenVideoSource(
+    context: Context,
+    /** Moonlight shows this when a stream is launched without screen capture. */
+    private val unavailableMessage: String,
+    private val limits: () -> VideoLimits,
+    /** The encoder died during a stream. Called on the encoder thread. */
+    private val onFailure: () -> Unit,
+    private val log: (String) -> Unit,
+) : VideoSource {
+    private class Encoder(val codec: MediaCodec, val surface: Surface, val width: Int, val height: Int) {
+        @Volatile var active = true
+        var thread: Thread? = null
+
+        fun release() {
+            try {
+                codec.stop()
+            } catch (e: IllegalStateException) {
+                // Already failed; releasing is all that is left.
+            }
+            codec.release()
+            surface.release()
+        }
+    }
+
+    private val dpi = context.resources.displayMetrics.densityDpi
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val lock = Any()
+    private var projection: MediaProjection? = null // guarded by lock
+
+    // Android 14+ allows one virtual display per projection, so streams share it.
+    private var display: VirtualDisplay? = null // guarded by lock
+    private var encoder: Encoder? = null // guarded by lock
+
+    @Volatile private var keyFrameWanted = false
+
+    /** Takes ownership of [granted]. [onLost] runs on the main thread if the system ends it. */
+    fun attach(granted: MediaProjection, onLost: () -> Unit) {
+        release()
+        synchronized(lock) { projection = granted }
+        // Android 14+ requires the callback before the virtual display exists.
+        granted.registerCallback(
+            object : MediaProjection.Callback() {
+                override fun onStop() {
+                    synchronized(lock) {
+                        if (projection !== granted) return
+                        forgetProjection()
+                    }
+                    onLost()
+                }
+            },
+            mainHandler,
+        )
+    }
+
+    /** Gives the screen capture back to the system. */
+    fun release() {
+        val old = synchronized(lock) { projection.also { forgetProjection() } }
+        old?.stop()
+    }
+
+    /** Must hold [lock]. */
+    private fun forgetProjection() {
+        display?.release()
+        display = null
+        projection = null
+    }
+
+    override fun unavailableReason(): String? =
+        if (synchronized(lock) { projection } == null) unavailableMessage else null
+
+    override fun start(config: VideoConfig, sink: FrameSink) {
+        stop()
+        val created = createEncoder(config, limits())
+        try {
+            synchronized(lock) {
+                val granted = checkNotNull(projection) { "screen capture is not allowed" }
+                val current = display
+                if (current == null) {
+                    display = granted.createVirtualDisplay(
+                        "Calistonight",
+                        created.width,
+                        created.height,
+                        dpi,
+                        DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+                        created.surface,
+                        null,
+                        null,
+                    )
+                } else {
+                    current.resize(created.width, created.height, dpi)
+                    current.surface = created.surface
+                }
+                encoder = created
+            }
+        } catch (e: RuntimeException) {
+            created.release()
+            throw e
+        }
+        keyFrameWanted = true
+        created.thread = thread(name = "screen-encoder") { drain(created, sink) }
+    }
+
+    override fun requestKeyFrame() {
+        keyFrameWanted = true
+        synchronized(lock) {
+            try {
+                encoder?.codec?.setParameters(
+                    Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0) },
+                )
+            } catch (e: IllegalStateException) {
+                log("cannot request a key frame: $e")
+            }
+        }
+    }
+
+    override fun stop() {
+        val old = synchronized(lock) {
+            val current = encoder ?: return
+            encoder = null
+            display?.surface = null
+            current
+        }
+        old.active = false
+        old.thread?.join(1000)
+        old.release()
+    }
+
+    private fun createEncoder(config: VideoConfig, limits: VideoLimits): Encoder {
+        val fps = if (limits.maxFps > 0) minOf(config.fps, limits.maxFps) else config.fps
+        val bitrate = if (limits.maxBitrateKbps > 0) {
+            minOf(config.bitrateKbps, limits.maxBitrateKbps)
+        } else {
+            config.bitrateKbps
+        }
+        var lowLatency = true
+        while (true) {
+            val codec = MediaCodec.createEncoderByType(MIME)
+            try {
+                val (width, height) = supportedSize(codec, config.width, config.height, limits.maxHeight)
+                codec.configure(
+                    format(width, height, fps, bitrate * 1000, lowLatency),
+                    null,
+                    null,
+                    MediaCodec.CONFIGURE_FLAG_ENCODE,
+                )
+                val surface = codec.createInputSurface()
+                codec.start()
+                log("encoder ${codec.name}: ${width}x$height, $fps fps, $bitrate kbit/s")
+                return Encoder(codec, surface, width, height)
+            } catch (e: RuntimeException) {
+                codec.release()
+                // Some encoders reject the optional keys; try again without them.
+                if (!lowLatency) throw e
+                log("encoder rejected the low-latency settings: $e")
+                lowLatency = false
+            }
+        }
+    }
+
+    /** The requested size, scaled down with the same shape until the encoder takes it. */
+    private fun supportedSize(codec: MediaCodec, width: Int, height: Int, maxHeight: Int): Pair<Int, Int> {
+        val video = checkNotNull(codec.codecInfo.getCapabilitiesForType(MIME).videoCapabilities)
+        var target = if (maxHeight in 1 until height) maxHeight else height
+        while (target >= 240) {
+            val w = align((width.toLong() * target / height).toInt(), video.widthAlignment)
+            val h = align(target, video.heightAlignment)
+            if (video.isSizeSupported(w, h)) return w to h
+            target = target * 3 / 4
+        }
+        throw IllegalStateException("the encoder cannot do ${width}x$height")
+    }
+
+    private fun align(value: Int, alignment: Int): Int {
+        val step = maxOf(2, alignment)
+        return value / step * step
+    }
+
+    private fun format(width: Int, height: Int, fps: Int, bitsPerSecond: Int, lowLatency: Boolean) =
+        MediaFormat.createVideoFormat(MIME, width, height).apply {
+            setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
+            setInteger(MediaFormat.KEY_BIT_RATE, bitsPerSecond)
+            setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
+            setInteger(MediaFormat.KEY_FRAME_RATE, fps)
+            // The mirrored screen refreshes at the panel rate, often 120 Hz or more.
+            setFloat(MediaFormat.KEY_MAX_FPS_TO_ENCODER, fps.toFloat())
+            // No periodic key frames (bursts on Wi-Fi): the client asks when it needs one.
+            setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 3600)
+            setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 100_000L)
+            setInteger(MediaFormat.KEY_MAX_B_FRAMES, 0)
+            if (lowLatency) {
+                setInteger(MediaFormat.KEY_PRIORITY, 0) // real time
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) setInteger(MediaFormat.KEY_LOW_LATENCY, 1)
+            }
+        }
+
+    private fun drain(source: Encoder, sink: FrameSink) {
+        val info = MediaCodec.BufferInfo()
+        var data = ByteArray(256 * 1024)
+        var codecConfig: ByteArray? = null
+        var lastOutput = System.nanoTime()
+        try {
+            while (source.active) {
+                val index = source.codec.dequeueOutputBuffer(info, 10_000)
+                if (index < 0) {
+                    // A still screen gives the encoder nothing to make a key frame from.
+                    val now = System.nanoTime()
+                    if (keyFrameWanted && now - lastOutput > REDRAW_AFTER_NANOS) {
+                        lastOutput = now
+                        redraw(source)
+                    }
+                    continue
+                }
+                val size = info.size
+                if (data.size < size) data = ByteArray(size + size / 2)
+                source.codec.getOutputBuffer(index)?.apply {
+                    position(info.offset)
+                    get(data, 0, size)
+                }
+                source.codec.releaseOutputBuffer(index, false)
+                if (size == 0) continue
+                if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG != 0) {
+                    codecConfig = data.copyOf(size)
+                    continue
+                }
+                lastOutput = System.nanoTime()
+                val keyFrame = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
+                if (keyFrame) keyFrameWanted = false
+                sink.onFrame(EncodedFrame(data, size, info.presentationTimeUs, keyFrame, codecConfig))
+            }
+        } catch (e: RuntimeException) {
+            if (source.active) {
+                log("video encoder failed: $e")
+                onFailure()
+            }
+        }
+    }
+
+    /** Reattaching the surface makes the system compose the screen again. */
+    private fun redraw(source: Encoder) {
+        synchronized(lock) {
+            if (encoder !== source) return
+            display?.surface = null
+            display?.surface = source.surface
+        }
+    }
+
+    private companion object {
+        const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
+        const val REDRAW_AFTER_NANOS = 250_000_000L
+    }
+}

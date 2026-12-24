@@ -1,0 +1,423 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Session flow adapted from MoonlightSession.java of moonlight-host-android (c) Rasul
+// Nurmamedow, GPL-3.0.
+package io.github.pedroprdh.calistonight.stream
+
+import io.github.pedroprdh.calistonight.nvhttp.LaunchException
+import io.github.pedroprdh.calistonight.nvhttp.LaunchHandler
+import io.github.pedroprdh.calistonight.nvhttp.LaunchRequest
+import java.io.Closeable
+import java.io.IOException
+import java.net.DatagramPacket
+import java.net.DatagramSocket
+import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.net.ServerSocket
+import java.net.Socket
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.security.SecureRandom
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.LockSupport
+import javax.crypto.spec.SecretKeySpec
+import kotlin.concurrent.thread
+
+/** The host ports of a stream; the client learns them from /launch and RTSP. */
+data class StreamPorts(
+    val rtsp: Int = 48010,
+    val video: Int = 47998,
+    val control: Int = 47999,
+    val audio: Int = 48000,
+)
+
+/**
+ * The streaming side of the host: RTSP handshake, encrypted control channel and video packets,
+ * for one client at a time. Sockets stay open from [start] to [close]; a session exists from
+ * /launch until the client leaves. Audio and input are not implemented yet.
+ *
+ * Only the address that launched can talk to the session.
+ */
+class StreamServer(
+    private val video: VideoSource,
+    private val ports: StreamPorts = StreamPorts(),
+    private val log: (String) -> Unit = {},
+    /** Gets the client while a session exists, null afterwards. Any thread. */
+    private val onSessionChanged: (client: InetAddress?) -> Unit = {},
+    /** Lets tests lose packets. */
+    private val datagramFilter: () -> Boolean = { true },
+) : LaunchHandler, Closeable {
+    private class Session(val client: InetAddress, key: ByteArray) {
+        val crypto = ControlCrypto(SecretKeySpec(key, "AES"))
+        val connectData = random.nextInt()
+        val pingPayload = String(CharArray(16) { ALPHABET[random.nextInt(ALPHABET.length)] })
+        val createdAt = System.nanoTime()
+
+        @Volatile var announcement: Announcement? = null
+        @Volatile var videoPeer: InetSocketAddress? = null
+        var playing = false // guarded by lock
+        var videoStarted = false // guarded by lock
+        var controlPeer = 0L // control thread only
+    }
+
+    private val lock = Any()
+    @Volatile private var session: Session? = null
+    @Volatile private var running = false
+
+    private var rtsp: ServerSocket? = null
+    private var videoSocket: DatagramSocket? = null
+    private var audioSocket: DatagramSocket? = null
+    private var controlThread: Thread? = null
+    private val controlTasks = ConcurrentLinkedQueue<(EnetHost) -> Unit>()
+
+    // Starting and stopping the encoder happens here, in order.
+    private val videoExecutor: ExecutorService =
+        Executors.newSingleThreadExecutor { Thread(it, "stream-video") }
+
+    val rtspPort: Int get() = rtsp?.localPort ?: 0
+
+    /**
+     * Opens the ports.
+     * @throws IOException or IllegalStateException if one is taken.
+     * @throws UnsatisfiedLinkError without the native library.
+     */
+    fun start() {
+        try {
+            rtsp = ServerSocket().apply {
+                reuseAddress = true
+                bind(InetSocketAddress(ports.rtsp))
+            }
+            videoSocket = DatagramSocket(ports.video).apply { sendBufferSize = 4 shl 20 }
+            audioSocket = DatagramSocket(ports.audio)
+            running = true
+            startControlThread()
+        } catch (e: Throwable) {
+            close()
+            throw e
+        }
+        thread(name = "stream-rtsp") { acceptRtsp() }
+        thread(name = "stream-video-ping") { receiveVideoPings() }
+        thread(name = "stream-audio-ping") { drainAudio() }
+    }
+
+    override val isStreaming: Boolean get() = session != null
+
+    override fun launch(request: LaunchRequest): Int {
+        if (!running) throw LaunchException("The host is stopping")
+        video.unavailableReason()?.let { throw LaunchException(it) }
+        session?.let { end(it, "replaced by a new launch", notifyClient = true) }
+        synchronized(lock) { session = Session(request.clientAddress, request.key) }
+        log("session launched by ${request.clientAddress.hostAddress}")
+        onSessionChanged(request.clientAddress)
+        return rtspPort
+    }
+
+    override fun cancel() {
+        session?.let { end(it, "cancelled", notifyClient = true) }
+    }
+
+    override fun close() {
+        cancel()
+        running = false
+        rtsp?.close()
+        videoSocket?.close()
+        audioSocket?.close()
+        controlThread?.join(1000)
+        videoExecutor.shutdown()
+        videoExecutor.awaitTermination(2, TimeUnit.SECONDS)
+    }
+
+    private fun end(ending: Session, reason: String, notifyClient: Boolean) {
+        synchronized(lock) {
+            if (session !== ending) return
+            session = null
+        }
+        log("session ended: $reason")
+        runOnVideoThread { video.stop() }
+        controlTasks.add { enet ->
+            val peer = ending.controlPeer
+            if (peer != 0L) {
+                if (notifyClient) enet.send(peer, ending.crypto.encrypt(terminationMessage()))
+                enet.disconnect(peer)
+                ending.controlPeer = 0
+            }
+        }
+        onSessionChanged(null)
+    }
+
+    private fun runOnVideoThread(task: () -> Unit) {
+        if (!videoExecutor.isShutdown) {
+            videoExecutor.execute {
+                try {
+                    task()
+                } catch (e: Exception) {
+                    log("video source failed: $e")
+                }
+            }
+        }
+    }
+
+    // ---- RTSP ----
+
+    private fun acceptRtsp() {
+        val server = rtsp ?: return
+        while (running) {
+            try {
+                server.accept().use { handleRtsp(it) }
+            } catch (e: IOException) {
+                if (running) log("RTSP: $e")
+            }
+        }
+    }
+
+    private fun handleRtsp(socket: Socket) {
+        val current = session
+        if (current == null || socket.inetAddress != current.client) return
+        socket.soTimeout = 10_000
+        socket.tcpNoDelay = true
+        val request = RtspRequest.read(socket.getInputStream().buffered()) ?: return
+
+        var status = "200 OK"
+        val headers = StringBuilder()
+        var body = ""
+        when (request.method) {
+            "OPTIONS" -> Unit
+            "DESCRIBE" -> body = "a=x-ss-general.featureFlags:0\r\n" +
+                "a=x-ss-general.encryptionSupported:$ENCRYPT_CONTROL\r\n" +
+                "a=x-ss-general.encryptionRequested:$ENCRYPT_CONTROL\r\n" +
+                "a=fmtp:97 surround-params=21101\r\n" // stereo Opus
+            "SETUP" -> {
+                // e.g. streamid=control/13/0
+                val type = request.target.substringAfter('=', "").substringBefore('/')
+                val port = when (type) {
+                    "audio" -> ports.audio
+                    "video" -> videoSocket?.localPort
+                    "control" -> ports.control
+                    else -> null
+                }
+                if (port == null) {
+                    status = "404 NOT FOUND"
+                } else {
+                    headers.append("Session: DEADBEEFCAFE;timeout = 90\r\n")
+                    headers.append("Transport: server_port=$port\r\n")
+                    if (type == "control") {
+                        headers.append("X-SS-Connect-Data: ${current.connectData.toUInt()}\r\n")
+                    } else {
+                        headers.append("X-SS-Ping-Payload: ${current.pingPayload}\r\n")
+                    }
+                }
+            }
+            "ANNOUNCE" -> {
+                val announcement = Announcement.parse(request.body)
+                if (announcement == null) {
+                    status = "400 BAD REQUEST"
+                } else {
+                    current.announcement = announcement
+                    current.crypto.version2 = announcement.encryptionFlags and ENCRYPT_CONTROL != 0
+                    log("client asks for ${announcement.video}, packet size ${announcement.packetSize}")
+                }
+            }
+            "PLAY" -> synchronized(lock) {
+                current.playing = true
+                startVideoIfReady(current)
+            }
+            else -> status = "404 NOT FOUND"
+        }
+
+        val payload = body.toByteArray()
+        val head = "RTSP/1.0 $status\r\nCSeq: ${request.sequence}\r\n$headers" +
+            (if (payload.isNotEmpty()) "Content-length: ${payload.size}\r\n" else "") + "\r\n"
+        socket.getOutputStream().apply {
+            write(head.toByteArray(Charsets.US_ASCII) + payload)
+            flush()
+        }
+        // The client reads until the connection closes.
+    }
+
+    // ---- Video ----
+
+    private fun receiveVideoPings() {
+        val socket = videoSocket ?: return
+        val packet = DatagramPacket(ByteArray(256), 256)
+        while (running) {
+            try {
+                packet.length = packet.data.size
+                socket.receive(packet)
+            } catch (e: IOException) {
+                if (running) log("video socket: $e")
+                continue
+            }
+            val current = session ?: continue
+            if (packet.address != current.client || !isPing(packet, current)) continue
+            val peer = packet.socketAddress as InetSocketAddress
+            if (peer == current.videoPeer) continue
+            synchronized(lock) {
+                current.videoPeer = peer
+                startVideoIfReady(current)
+            }
+            video.requestKeyFrame()
+        }
+    }
+
+    private fun isPing(packet: DatagramPacket, current: Session): Boolean {
+        val text = String(packet.data, 0, minOf(packet.length, 16), Charsets.US_ASCII)
+        return text == current.pingPayload || text == "PING"
+    }
+
+    /** Must hold [lock]. */
+    private fun startVideoIfReady(current: Session) {
+        val announcement = current.announcement ?: return
+        if (current !== session || current.videoStarted || !current.playing || current.videoPeer == null) return
+        current.videoStarted = true
+        val packetizer = VideoPacketizer(announcement.packetSize, announcement.minParity)
+        val sink = FrameSink { frame -> sendFrame(current, packetizer, frame) }
+        runOnVideoThread {
+            if (session !== current) return@runOnVideoThread
+            try {
+                video.start(announcement.video, sink)
+                log("video started")
+            } catch (e: Exception) {
+                log("cannot start the video: $e")
+                end(current, "video failed", notifyClient = true)
+            }
+        }
+    }
+
+    private fun sendFrame(current: Session, packetizer: VideoPacketizer, frame: EncodedFrame) {
+        val socket = videoSocket ?: return
+        val peer = current.videoPeer ?: return
+        if (session !== current) return
+        var burst = 0
+        var failed = false
+        val sent = synchronized(packetizer) {
+            packetizer.packetize(frame) { buffer, offset, length ->
+                if (!datagramFilter()) return@packetize
+                try {
+                    socket.send(DatagramPacket(buffer, offset, length, peer))
+                } catch (e: IOException) {
+                    failed = true
+                }
+                // Spread large frames a little: Wi-Fi drops long bursts.
+                if (++burst == PACKETS_PER_BURST) {
+                    burst = 0
+                    LockSupport.parkNanos(BURST_PAUSE_NANOS)
+                }
+            }
+        }
+        if (failed && running) log("some video packets could not be sent")
+        if (!sent) video.requestKeyFrame()
+    }
+
+    // ---- Audio (Phase 3): swallow the client's pings so they are not refused ----
+
+    private fun drainAudio() {
+        val socket = audioSocket ?: return
+        val packet = DatagramPacket(ByteArray(256), 256)
+        while (running) {
+            try {
+                socket.receive(packet)
+            } catch (e: IOException) {
+                if (running) log("audio socket: $e")
+            }
+        }
+    }
+
+    // ---- Control ----
+
+    private fun startControlThread() {
+        val ready = CountDownLatch(1)
+        var failure: Throwable? = null
+        controlThread = thread(name = "stream-control") {
+            val enet = try {
+                EnetHost(ports.control)
+            } catch (e: Throwable) {
+                failure = e
+                ready.countDown()
+                return@thread
+            }
+            ready.countDown()
+            enet.use { controlLoop(it) }
+        }
+        ready.await()
+        failure?.let { throw it }
+    }
+
+    private fun controlLoop(enet: EnetHost) {
+        while (true) {
+            val stopping = !running
+            while (true) (controlTasks.poll() ?: break)(enet)
+            if (stopping) {
+                enet.service(10) // sends the goodbye still queued
+                break
+            }
+            val event = enet.service(5)
+            val current = session
+            when {
+                event == EnetHost.CONNECT -> acceptControl(enet, current)
+                event == EnetHost.DISCONNECT && current != null && enet.peer == current.controlPeer -> {
+                    current.controlPeer = 0
+                    end(current, "the client disconnected", notifyClient = false)
+                }
+                event == EnetHost.RECEIVE && current != null && enet.peer == current.controlPeer ->
+                    receiveControl(current, enet.buffer, enet.length)
+            }
+            if (current != null && current.controlPeer == 0L &&
+                System.nanoTime() - current.createdAt > CONNECT_TIMEOUT_NANOS
+            ) {
+                end(current, "the client never connected", notifyClient = false)
+            }
+        }
+    }
+
+    private fun acceptControl(enet: EnetHost, current: Session?) {
+        val flags = current?.announcement?.clientFlags
+        if (current == null || flags == null || current.controlPeer != 0L ||
+            enet.address(enet.peer) != current.client ||
+            (flags and SESSION_ID_FLAG != 0 && enet.connectData != current.connectData)
+        ) {
+            enet.disconnect(enet.peer)
+            return
+        }
+        current.controlPeer = enet.peer
+        log("control channel connected")
+    }
+
+    private fun receiveControl(current: Session, buffer: ByteArray, length: Int) {
+        val message = current.crypto.decrypt(buffer, length)
+        if (message == null || message.size < 2) {
+            log("ignoring an unreadable control message")
+            return
+        }
+        when (ByteBuffer.wrap(message).order(ByteOrder.LITTLE_ENDIAN).getShort(0).toInt()) {
+            REQUEST_IDR, INVALIDATE_REFERENCES -> video.requestKeyFrame()
+            TERMINATION -> end(current, "the client quit", notifyClient = false)
+            // Pings, start messages, statistics and input (Phase 4) need no answer.
+        }
+    }
+
+    /** Tells the client the host ended the stream on purpose. */
+    private fun terminationMessage(): ByteArray {
+        val message = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN)
+        message.putShort(TERMINATION.toShort())
+        message.putShort(4)
+        message.order(ByteOrder.BIG_ENDIAN).putInt(GRACEFUL_TERMINATION)
+        return message.array()
+    }
+
+    private companion object {
+        const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        const val ENCRYPT_CONTROL = 0x01
+        const val SESSION_ID_FLAG = 0x02
+        const val REQUEST_IDR = 0x0302
+        const val INVALIDATE_REFERENCES = 0x0301
+        const val TERMINATION = 0x0109
+        const val GRACEFUL_TERMINATION = 0x80030023.toInt()
+        const val PACKETS_PER_BURST = 64
+        const val BURST_PAUSE_NANOS = 1_000_000L
+        val CONNECT_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(20)
+        val random = SecureRandom()
+    }
+}

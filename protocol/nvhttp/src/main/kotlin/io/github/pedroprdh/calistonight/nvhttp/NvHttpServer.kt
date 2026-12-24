@@ -3,6 +3,7 @@
 // (c) Rasul Nurmamedow, GPL-3.0, which mirrors Sunshine's nvhttp.cpp.
 package io.github.pedroprdh.calistonight.nvhttp
 
+import io.github.pedroprdh.calistonight.crypto.Hex
 import io.github.pedroprdh.calistonight.crypto.HostIdentity
 import io.github.pedroprdh.calistonight.crypto.PairedClients
 import io.github.pedroprdh.calistonight.pairing.PairingService
@@ -42,6 +43,7 @@ class NvHttpServer(
     private val clients: PairedClients,
     private val pins: PinBroker,
     private val config: HostConfig,
+    private val launcher: LaunchHandler = LaunchHandler.Unavailable,
     private val log: (String) -> Unit = {},
 ) : Closeable {
     private val pairing = PairingService(identity, clients, pins, log)
@@ -90,23 +92,43 @@ class NvHttpServer(
                 request.query["uniqueid"]?.let { pairing.abort(it, address) }
                 HttpResponse.xml(Xml.ok())
             }
-            else -> if (paired) routePaired(request.path) else HttpResponse.empty(404)
+            else -> if (paired) routePaired(request) else HttpResponse.empty(404)
         }
     }
 
-    private fun routePaired(path: String): HttpResponse = when (path) {
+    private fun routePaired(request: HttpRequest): HttpResponse = when (request.path) {
         "/applist" -> HttpResponse.xml(
             Xml.ok(
                 "<App>" + Xml.element("IsHdrSupported", 0) + Xml.element("AppTitle", config.appName) +
                     Xml.element("ID", 1) + "</App>",
             ),
         )
-        // Phase 2 adds RTSP and video; until then the client gets a clear message.
-        "/launch", "/resume" -> HttpResponse.xml(
-            Xml.error(503, "Video streaming is not implemented yet (Phase 2)", Xml.element("gamesession", 0)),
-        )
-        "/cancel" -> HttpResponse.xml(Xml.ok(Xml.element("cancel", 1)))
+        "/launch" -> launch(request, "gamesession")
+        "/resume" -> launch(request, "resume")
+        "/cancel" -> {
+            launcher.cancel()
+            HttpResponse.xml(Xml.ok(Xml.element("cancel", 1)))
+        }
         else -> HttpResponse.empty(404)
+    }
+
+    private fun launch(request: HttpRequest, resultElement: String): HttpResponse {
+        fun refuse(code: Int, message: String) =
+            HttpResponse.xml(Xml.error(code, message, Xml.element(resultElement, 0)))
+
+        val key = request.query["rikey"]?.takeIf { it.length == 32 }?.let { Hex.decodeOrNull(it) }
+            ?: return refuse(400, "Missing or invalid session key")
+        val port = try {
+            launcher.launch(LaunchRequest(key, request.remoteAddress))
+        } catch (e: LaunchException) {
+            return refuse(503, e.message.orEmpty())
+        }
+        // The address the client reached us on, so it works on any interface.
+        val address = request.localAddress.hostAddress.orEmpty().substringBefore('%')
+        val host = if (':' in address) "[$address]" else address
+        return HttpResponse.xml(
+            Xml.ok(Xml.element("sessionUrl0", "rtsp://$host:$port") + Xml.element(resultElement, 1)),
+        )
     }
 
     private fun serverInfo(request: HttpRequest, paired: Boolean): HttpResponse {
@@ -123,8 +145,8 @@ class NvHttpServer(
             "LocalIP" to localIp,
             "ServerCodecModeSupport" to 1, // H.264 only for now
             "PairStatus" to if (paired) 1 else 0,
-            "currentgame" to 0,
-            "state" to "SUNSHINE_SERVER_FREE",
+            "currentgame" to if (launcher.isStreaming) 1 else 0, // the ID in /applist
+            "state" to if (launcher.isStreaming) "SUNSHINE_SERVER_BUSY" else "SUNSHINE_SERVER_FREE",
         )
         return HttpResponse.xml(Xml.ok(fields.joinToString("") { (name, value) -> Xml.element(name, value) }))
     }

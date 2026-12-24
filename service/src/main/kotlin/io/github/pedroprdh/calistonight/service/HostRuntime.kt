@@ -22,6 +22,9 @@ data class HostStatus(
     val pinPrompt: PinPrompt? = null,
     val pairedDevices: List<String> = emptyList(),
     val error: String? = null,
+    val captureAllowed: Boolean = false,
+    /** Address of the client being streamed to. */
+    val streamingTo: String? = null,
 )
 
 /** What the UI sees of the host service. Both live in the same process. */
@@ -43,6 +46,18 @@ object HostRuntime {
 
     fun start(context: Context) {
         context.startForegroundService(Intent(context, HostService::class.java))
+    }
+
+    /**
+     * Starts the host, or gives a running one the screen capture the user has just granted:
+     * [resultCode] and [consent] are the result of the system's screen capture dialog.
+     */
+    fun start(context: Context, resultCode: Int, consent: Intent) {
+        context.startForegroundService(
+            Intent(context, HostService::class.java)
+                .putExtra(HostService.EXTRA_RESULT_CODE, resultCode)
+                .putExtra(HostService.EXTRA_CONSENT, consent),
+        )
     }
 
     fun stop(context: Context) {

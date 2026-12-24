@@ -8,15 +8,21 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.media.projection.MediaProjectionManager
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
 import io.github.pedroprdh.calistonight.crypto.IdentityStore
 import io.github.pedroprdh.calistonight.discovery.MdnsAdvertiser
+import io.github.pedroprdh.calistonight.media.ScreenVideoSource
+import io.github.pedroprdh.calistonight.media.VideoLimits
 import io.github.pedroprdh.calistonight.nvhttp.HostConfig
 import io.github.pedroprdh.calistonight.nvhttp.NvHttpServer
 import io.github.pedroprdh.calistonight.pairing.PinRequest
+import io.github.pedroprdh.calistonight.stream.StreamServer
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.concurrent.Executors
@@ -25,7 +31,26 @@ import java.util.concurrent.Executors
 class HostService : Service() {
     // Only touched on the lifecycle thread.
     private var server: NvHttpServer? = null
+    private var stream: StreamServer? = null
     private var advertiser: MdnsAdvertiser? = null
+    private var screenLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+
+    // Only touched on the main thread: decides the foreground service types.
+    private var capturing = false
+
+    private val screen by lazy {
+        ScreenVideoSource(
+            applicationContext,
+            unavailableMessage = getString(R.string.capture_missing),
+            limits = {
+                val settings = VideoSettings.load(applicationContext)
+                VideoLimits(settings.maxHeight, settings.maxFps, settings.maxMbps * 1000)
+            },
+            onFailure = { lifecycle.execute { stream?.cancel() } },
+            log = { Log.i(TAG, it) },
+        )
+    }
 
     private val notifications by lazy { getSystemService(NotificationManager::class.java) }
 
@@ -42,12 +67,12 @@ class HostService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val consent = intent?.consent()
+        val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
+        if (consent != null) capturing = true
         try {
-            startForeground(
-                NOTIFICATION_SERVER,
-                notification(CHANNEL_SERVER, getString(R.string.server_title), getString(R.string.server_text)),
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE,
-            )
+            // Android 14+ wants the mediaProjection type in place before the projection is used.
+            enterForeground()
         } catch (e: RuntimeException) {
             // The system can refuse when it restarts the service in the background.
             Log.e(TAG, "cannot run in the foreground", e)
@@ -55,9 +80,25 @@ class HostService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        lifecycle.execute { startHost() }
+        lifecycle.execute {
+            startHost()
+            if (consent != null) startCapture(resultCode, consent)
+        }
         return START_STICKY
     }
+
+    private fun enterForeground() {
+        var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        if (capturing) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
+        startForeground(
+            NOTIFICATION_SERVER,
+            notification(CHANNEL_SERVER, getString(R.string.server_title), getString(R.string.server_text)),
+            types,
+        )
+    }
+
+    @Suppress("DEPRECATION") // The typed getter is broken on Android 13.
+    private fun Intent.consent(): Intent? = getParcelableExtra(EXTRA_CONSENT)
 
     override fun onDestroy() {
         lifecycle.execute { stopHost() }
@@ -71,11 +112,21 @@ class HostService : Service() {
             val name = Settings.Global.getString(contentResolver, Settings.Global.DEVICE_NAME)
                 ?.takeIf { it.isNotBlank() } ?: Build.MODEL
             HostRuntime.pins.onChange = ::showPinRequest
+            val streaming = StreamServer(
+                screen,
+                log = { Log.i(TAG, it) },
+                onSessionChanged = { client ->
+                    lifecycle.execute { setStreamingTo(client?.hostAddress) }
+                },
+            )
+            streaming.start()
+            stream = streaming
             val started = NvHttpServer(
                 IdentityStore.loadOrCreate(HostRuntime.directory(this)),
                 HostRuntime.clients(this),
                 HostRuntime.pins,
                 HostConfig(hostName = name),
+                streaming,
             ) { Log.i(TAG, it) }
             started.start()
             server = started
@@ -89,10 +140,79 @@ class HostService : Service() {
                 }
             }
         } catch (e: Exception) {
-            Log.e(TAG, "cannot start the host", e)
-            HostRuntime.update { it.copy(state = HostState.FAILED, error = e.message ?: e.javaClass.simpleName) }
-            stopSelf()
+            failToStart(e)
+        } catch (e: UnsatisfiedLinkError) {
+            failToStart(e)
         }
+    }
+
+    private fun failToStart(e: Throwable) {
+        Log.e(TAG, "cannot start the host", e)
+        HostRuntime.update { it.copy(state = HostState.FAILED, error = e.message ?: e.javaClass.simpleName) }
+        stopSelf()
+    }
+
+    private fun startCapture(resultCode: Int, consent: Intent) {
+        if (server == null) return
+        try {
+            val manager = getSystemService(MediaProjectionManager::class.java)
+            val projection = checkNotNull(manager.getMediaProjection(resultCode, consent))
+            screen.attach(projection) { lifecycle.execute(::captureLost) }
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "cannot capture the screen", e)
+            captureLost()
+            return
+        }
+        keepScreenOn()
+        HostRuntime.update { it.copy(captureAllowed = true) }
+    }
+
+    /** The system ends the capture when the screen locks or the user stops it. */
+    private fun captureLost() {
+        stream?.cancel()
+        screenLock?.release()
+        screenLock = null
+        HostRuntime.update { it.copy(captureAllowed = false) }
+        mainExecutor.execute {
+            if (!capturing) return@execute
+            capturing = false
+            if (HostRuntime.status.state == HostState.RUNNING) {
+                try {
+                    enterForeground()
+                } catch (e: RuntimeException) {
+                    Log.w(TAG, "cannot update the foreground service", e)
+                }
+            }
+        }
+    }
+
+    // Locking ends the screen capture, so the screen stays on while the host holds it.
+    @Suppress("DEPRECATION")
+    private fun keepScreenOn() {
+        if (screenLock != null) return
+        screenLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.SCREEN_DIM_WAKE_LOCK, "$TAG:capture")
+            .apply { acquire() }
+    }
+
+    private fun setStreamingTo(client: String?) {
+        if (stream == null) return
+        if (client == null) {
+            wifiLock?.release()
+            wifiLock = null
+        } else if (wifiLock == null) {
+            // Without a lock, Wi-Fi power saving adds delay to every packet.
+            @Suppress("DEPRECATION")
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+            } else {
+                WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            }
+            wifiLock = getSystemService(WifiManager::class.java)
+                .createWifiLock(mode, "$TAG:stream")
+                .apply { acquire() }
+        }
+        HostRuntime.update { it.copy(streamingTo = client) }
     }
 
     private fun stopHost() {
@@ -100,6 +220,13 @@ class HostService : Service() {
         advertiser = null
         server?.close()
         server = null
+        stream?.close()
+        stream = null
+        screen.release()
+        screenLock?.release()
+        screenLock = null
+        wifiLock?.release()
+        wifiLock = null
         HostRuntime.pins.onChange = {}
         notifications.cancel(NOTIFICATION_PIN)
         HostRuntime.update {
@@ -142,14 +269,16 @@ class HostService : Service() {
         .filter { it is Inet4Address && !it.isLinkLocalAddress }
         .mapNotNull { it.hostAddress }
 
-    private companion object {
-        const val TAG = "Calistonight"
-        const val CHANNEL_SERVER = "server"
-        const val CHANNEL_PAIRING = "pairing"
-        const val NOTIFICATION_SERVER = 1
-        const val NOTIFICATION_PIN = 2
+    internal companion object {
+        const val EXTRA_RESULT_CODE = "resultCode"
+        const val EXTRA_CONSENT = "consent"
+        private const val TAG = "Calistonight"
+        private const val CHANNEL_SERVER = "server"
+        private const val CHANNEL_PAIRING = "pairing"
+        private const val NOTIFICATION_SERVER = 1
+        private const val NOTIFICATION_PIN = 2
 
         // Shared by all instances, so a quick stop/start cannot overlap and fight for the ports.
-        val lifecycle = Executors.newSingleThreadExecutor { Thread(it, "host-lifecycle") }
+        private val lifecycle = Executors.newSingleThreadExecutor { Thread(it, "host-lifecycle") }
     }
 }

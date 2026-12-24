@@ -3,6 +3,10 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Set by the build workflow. Local builds use the debug key and a fixed version.
+val signingKeystore: String? = System.getenv("SIGNING_KEYSTORE")
+val buildNumber: Int? = System.getenv("BUILD_NUMBER")?.toIntOrNull()
+
 android {
     namespace = "io.github.pedroprdh.calistonight.app"
     compileSdk {
@@ -13,8 +17,24 @@ android {
         applicationId = "io.github.pedroprdh.calistonight"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = buildNumber?.let { 100 + it } ?: 2
+        versionName = "0.2.${buildNumber?.let { 100 + it } ?: 0}"
+    }
+    // Updates only install over a build signed with the same key.
+    signingConfigs {
+        if (signingKeystore != null) {
+            create("release") {
+                storeFile = file(signingKeystore)
+                storePassword = System.getenv("SIGNING_PASSWORD")
+                keyAlias = "calistonight"
+                keyPassword = System.getenv("SIGNING_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.getByName(if (signingKeystore != null) "release" else "debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

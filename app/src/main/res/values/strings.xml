@@ -20,5 +20,25 @@
     <string name="paired_none">None yet.</string>
     <string name="unpair_all">Forget all devices</string>
     <string name="need_local_network">Allow access to the local network so other devices can connect.</string>
-    <string name="phase_note">Early version: pairing works, video and audio are not implemented yet.</string>
+    <string name="phase_note">Video is new and has no sound or remote input yet.</string>
+    <string name="capture_ready">Screen capture is allowed. Start “Desktop” in Moonlight.</string>
+    <string name="capture_needed">Without screen capture, devices can pair but not stream.</string>
+    <string name="capture_allow">Allow screen capture</string>
+    <string name="streaming_to">Streaming to %1$s</string>
+    <string name="video_heading">Video limits</string>
+    <string name="max_resolution">Maximum resolution</string>
+    <string name="max_fps">Maximum frames per second</string>
+    <string name="max_bitrate">Maximum bitrate</string>
+    <string name="automatic">Auto</string>
+    <string name="video_note">“Auto” uses what Moonlight asks for. Changes apply to the next stream. The screen stays on while capture is allowed, because locking the tablet ends it.</string>
+    <string name="version">Version %1$s</string>
+    <string name="update_checking">Looking for updates…</string>
+    <string name="update_none">You have the latest version.</string>
+    <string name="update_available">Version %1$s is available. Installing it stops the server.</string>
+    <string name="update_install">Update</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_confirm">Confirm the installation in the Android dialog.</string>
+    <string name="update_retry">Try again</string>
+    <string name="update_failed">The update failed: %1$s</string>
+    <string name="update_check">Check for updates</string>
 </resources>

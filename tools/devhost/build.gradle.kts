@@ -23,5 +23,5 @@ tasks.named<JavaExec>("run") {
 }
 
 dependencies {
-    implementation(project(":protocol:nvhttp"))
+    implementation(project(":protocol:stream"))
 }
