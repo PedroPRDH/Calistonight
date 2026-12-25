@@ -118,8 +118,9 @@ class NvHttpServer(
 
         val key = request.query["rikey"]?.takeIf { it.length == 32 }?.let { Hex.decodeOrNull(it) }
             ?: return refuse(400, "Missing or invalid session key")
+        val keyId = request.query["rikeyid"]?.toLongOrNull()?.toInt() ?: 0
         val port = try {
-            launcher.launch(LaunchRequest(key, request.remoteAddress))
+            launcher.launch(LaunchRequest(key, request.remoteAddress, keyId))
         } catch (e: LaunchException) {
             return refuse(503, e.message.orEmpty())
         }

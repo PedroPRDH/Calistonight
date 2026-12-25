@@ -13,11 +13,11 @@ import kotlin.concurrent.thread
 
 /**
  * Runs the host on a PC, to test the protocol without an Android device. The video is synthetic:
- * a real Moonlight pairs and connects, but cannot show a picture.
+ * a real Moonlight pairs and connects, plays a tone, but cannot show a picture.
  *
  * Options: --data DIR  --name NAME  --pin 1234 (answer automatically)  --http-port N  --https-port N
- * --record FILE (frames sent)  --drop-every N (lose every Nth video packet)
- * Streaming needs the native ENet library in java.library.path (tools/interop/run.sh builds it).
+ * --record FILE (frames sent)  --drop-every N (lose every Nth media packet)
+ * Streaming needs the native libraries in java.library.path (tools/interop/run.sh builds them).
  */
 fun main(args: Array<String>) {
     val options = args.toList().chunked(2).associate { it[0] to it.getOrElse(1) { "" } }
@@ -43,6 +43,7 @@ fun main(args: Array<String>) {
     var datagrams = 0
     val stream = StreamServer(
         SyntheticVideo(options["--record"]?.let(::File)),
+        SyntheticAudio(),
         log = ::println,
         datagramFilter = { dropEvery <= 0 || ++datagrams % dropEvery != 0 },
     )

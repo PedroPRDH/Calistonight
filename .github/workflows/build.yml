@@ -78,7 +78,7 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v5
       - name: Install libraries for the client code
-        run: sudo apt-get update && sudo apt-get install -y libssl-dev libcurl4-openssl-dev libexpat1-dev
+        run: sudo apt-get update && sudo apt-get install -y libssl-dev libcurl4-openssl-dev libexpat1-dev libopus-dev
       - name: Build the test host
         run: ./gradlew :tools:devhost:installDist
       - name: Pair with the official Moonlight client code

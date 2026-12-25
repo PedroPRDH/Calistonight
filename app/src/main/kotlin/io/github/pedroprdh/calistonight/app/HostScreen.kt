@@ -155,6 +155,10 @@ private fun ServerSection(
                 status.streamingTo?.let { stringResource(R.string.streaming_to, it) }
                     ?: stringResource(R.string.capture_ready),
             )
+            val context = LocalContext.current
+            if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                Text(stringResource(R.string.audio_missing), color = MaterialTheme.colorScheme.error)
+            }
         } else {
             Text(stringResource(R.string.capture_needed), color = MaterialTheme.colorScheme.error)
             Button(onClick = onAllowCapture) { Text(stringResource(R.string.capture_allow)) }
@@ -306,6 +310,7 @@ private fun screenCaptureIntent(context: Context) =
 
 /** Runtime permissions this Android version needs and the app does not hold yet. */
 private fun missingPermissions(context: Context): List<String> = buildList {
+    add(Manifest.permission.RECORD_AUDIO) // optional: without it there is no sound
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) add(Manifest.permission.ACCESS_LOCAL_NETWORK)
 }.filter { context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }

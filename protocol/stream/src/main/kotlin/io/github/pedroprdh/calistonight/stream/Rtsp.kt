@@ -65,6 +65,9 @@ internal class Announcement(
     val minParity: Int,
     val encryptionFlags: Int,
     val clientFlags: Int,
+    val audioLayout: AudioLayout,
+    val audioPacketMs: Int,
+    val encryptAudio: Boolean,
 ) {
     companion object {
         /** @return null if the client asked for something this host cannot do. */
@@ -83,12 +86,22 @@ internal class Announcement(
             if (width !in 128..4096 || height !in 128..4096 || fps !in 1..240) return null
             if (bitrate <= 0 || packetSize !in 200..1500 || format != 0) return null
 
+            val channels = number("x-nv-audio.surround.numChannels", 2)
+            val audioLayout = AudioLayout.ALL.find { it.channels == channels } ?: return null
+            val audioPacketMs = number("x-nv-aqos.packetDuration", 5)
+            if (audioPacketMs != 5 && audioPacketMs != 10) return null
+            val encryption = number("x-ss-general.encryptionEnabled", 0)
+
             return Announcement(
                 VideoConfig(width, height, fps, bitrate),
                 packetSize,
                 number("x-nv-vqos[0].fec.minRequiredFecPackets", 0).coerceIn(0, 16),
-                number("x-ss-general.encryptionEnabled", 0),
+                encryption,
                 number("x-ml-general.featureFlags", 0),
+                audioLayout,
+                audioPacketMs,
+                // Clients that opted in say so in either of two places.
+                encryption and 0x04 != 0 || number("x-nv-general.featureFlags", 0) and 0x20 != 0,
             )
         }
     }

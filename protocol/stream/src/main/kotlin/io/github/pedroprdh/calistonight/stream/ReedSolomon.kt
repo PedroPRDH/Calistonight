@@ -28,15 +28,16 @@ internal object ReedSolomon {
 
     /**
      * [shards] holds [data] + [parity] consecutive shards of [shardSize] bytes. The parity
-     * shards are overwritten.
+     * shards are overwritten. [matrix] replaces the Cauchy coefficients, row by row.
      */
-    fun encode(shards: ByteArray, data: Int, parity: Int, shardSize: Int) {
+    fun encode(shards: ByteArray, data: Int, parity: Int, shardSize: Int, matrix: IntArray? = null) {
         require(data > 0 && parity > 0 && data + parity <= 255) { "Invalid shard count" }
         for (row in 0 until parity) {
             val output = (data + row) * shardSize
             shards.fill(0, output, output + shardSize)
             for (column in 0 until data) {
-                val table = inverse[(parity + column) xor row] * 256
+                val coefficient = matrix?.get(row * data + column) ?: inverse[(parity + column) xor row]
+                val table = coefficient * 256
                 val input = column * shardSize
                 for (i in 0 until shardSize) {
                     val product = multiply[table + (shards[input + i].toInt() and 0xFF)]
