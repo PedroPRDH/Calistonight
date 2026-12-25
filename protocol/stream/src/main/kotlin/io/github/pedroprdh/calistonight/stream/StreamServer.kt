@@ -27,6 +27,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.LockSupport
 import javax.crypto.spec.SecretKeySpec
 import kotlin.concurrent.thread
+import kotlin.math.roundToInt
 
 /** The host ports of a stream; the client learns them from /launch and RTSP. */
 data class StreamPorts(
@@ -71,6 +72,15 @@ class StreamServer(
         var encoder: OpusEncoder? = null // media thread only
         var controlPeer = 0L // control thread only
         var inputStarted = false // control thread only
+
+        // Totals for the log; the first two are written by the encoder thread.
+        @Volatile var framesSent = 0
+        @Volatile var bytesSent = 0L
+        var keyFramesAsked = 0 // control thread only
+        var reportedAt = 0L // control thread only, like the three below
+        var reportedFrames = 0
+        var reportedBytes = 0L
+        var reportedKeyFrames = 0
     }
 
     private val lock = Any()
@@ -188,6 +198,9 @@ class StreamServer(
                 server.accept().use { handleRtsp(it) }
             } catch (e: IOException) {
                 if (running) log("RTSP: $e")
+            } catch (e: RuntimeException) {
+                // A request we cannot digest must not take the host down.
+                log("RTSP request failed: $e")
             }
         }
     }
@@ -327,6 +340,8 @@ class StreamServer(
                 }
             }
         }
+        current.framesSent++
+        current.bytesSent += frame.length
         if (failed && running) log("some video packets could not be sent")
         if (!sent) video.requestKeyFrame()
     }
@@ -441,21 +456,56 @@ class StreamServer(
             }
             val event = enet.service(5)
             val current = session
-            when {
-                event == EnetHost.CONNECT -> acceptControl(enet, current)
-                event == EnetHost.DISCONNECT && current != null && enet.peer == current.controlPeer -> {
-                    current.controlPeer = 0
-                    end(current, "the client disconnected", notifyClient = false)
-                }
-                event == EnetHost.RECEIVE && current != null && enet.peer == current.controlPeer ->
-                    receiveControl(current, enet.buffer, enet.length)
+            try {
+                handleControl(enet, event, current)
+            } catch (e: RuntimeException) {
+                log("control message failed: $e")
             }
             if (current != null && current.controlPeer == 0L &&
                 System.nanoTime() - current.createdAt > CONNECT_TIMEOUT_NANOS
             ) {
                 end(current, "the client never connected", notifyClient = false)
             }
+            if (current != null) report(current)
         }
+    }
+
+    private fun handleControl(enet: EnetHost, event: Int, current: Session?) {
+        when {
+            event == EnetHost.CONNECT -> acceptControl(enet, current)
+            event == EnetHost.DISCONNECT && current != null && enet.peer == current.controlPeer -> {
+                current.controlPeer = 0
+                end(current, "the client disconnected", notifyClient = false)
+            }
+            event == EnetHost.RECEIVE && current != null && enet.peer == current.controlPeer ->
+                receiveControl(current, enet.buffer, enet.length)
+        }
+    }
+
+    /** Every few seconds, how the stream is going: what to look at when it stutters. */
+    private fun report(current: Session) {
+        val now = System.nanoTime()
+        val frames = current.framesSent
+        if (current.reportedAt == 0L) {
+            if (frames > 0) {
+                current.reportedAt = now
+                current.reportedFrames = frames
+                current.reportedBytes = current.bytesSent
+            }
+            return
+        }
+        val elapsed = now - current.reportedAt
+        if (elapsed < REPORT_NANOS) return
+        val seconds = elapsed / 1e9
+        val bytes = current.bytesSent
+        val fps = ((frames - current.reportedFrames) / seconds).roundToInt()
+        val kbits = ((bytes - current.reportedBytes) * 8 / seconds / 1000).roundToInt()
+        val asked = current.keyFramesAsked - current.reportedKeyFrames
+        log("sending $fps fps, $kbits kbit/s, $asked key frames asked for")
+        current.reportedAt = now
+        current.reportedFrames = frames
+        current.reportedBytes = bytes
+        current.reportedKeyFrames = current.keyFramesAsked
     }
 
     private fun acceptControl(enet: EnetHost, current: Session?) {
@@ -481,7 +531,10 @@ class StreamServer(
             return
         }
         when (ByteBuffer.wrap(message).order(ByteOrder.LITTLE_ENDIAN).getShort(0).toInt()) {
-            REQUEST_IDR, INVALIDATE_REFERENCES -> video.requestKeyFrame()
+            REQUEST_IDR, INVALIDATE_REFERENCES -> {
+                current.keyFramesAsked++
+                video.requestKeyFrame()
+            }
             TERMINATION -> end(current, "the client quit", notifyClient = false)
             INPUT_DATA -> {
                 if (!current.inputStarted || message.size <= 4) return
@@ -524,6 +577,7 @@ class StreamServer(
         const val GRACEFUL_TERMINATION = 0x80030023.toInt()
         const val PACKETS_PER_BURST = 64
         const val BURST_PAUSE_NANOS = 1_000_000L
+        val REPORT_NANOS = TimeUnit.SECONDS.toNanos(10)
         val CONNECT_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(20)
         val random = SecureRandom()
     }

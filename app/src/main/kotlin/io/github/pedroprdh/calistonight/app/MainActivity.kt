@@ -12,11 +12,13 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
+import io.github.pedroprdh.calistonight.service.Diagnostics
 import io.github.pedroprdh.calistonight.service.HostRuntime
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Diagnostics.install(applicationContext)
         enableEdgeToEdge()
         setContent {
             val dark = isSystemInDarkTheme()
