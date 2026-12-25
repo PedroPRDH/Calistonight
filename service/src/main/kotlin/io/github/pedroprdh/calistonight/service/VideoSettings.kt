@@ -2,14 +2,24 @@
 package io.github.pedroprdh.calistonight.service
 
 import android.content.Context
+import io.github.pedroprdh.calistonight.input.PictureMode
 
-/** The most the host will stream, whatever the client asks. Zero means no ceiling. */
-data class VideoSettings(val maxHeight: Int = 0, val maxFps: Int = 0, val maxMbps: Int = 0) {
+/**
+ * How the host streams: how the screen goes into the picture, and the most it will send
+ * whatever the client asks (zero means no ceiling).
+ */
+data class VideoSettings(
+    val maxHeight: Int = 0,
+    val maxFps: Int = 0,
+    val maxMbps: Int = 0,
+    val picture: PictureMode = PictureMode.FIT,
+) {
     fun save(context: Context) {
         preferences(context).edit()
             .putInt(HEIGHT, maxHeight)
             .putInt(FPS, maxFps)
             .putInt(MBPS, maxMbps)
+            .putString(PICTURE, picture.name)
             .apply()
     }
 
@@ -17,9 +27,11 @@ data class VideoSettings(val maxHeight: Int = 0, val maxFps: Int = 0, val maxMbp
         private const val HEIGHT = "maxHeight"
         private const val FPS = "maxFps"
         private const val MBPS = "maxMbps"
+        private const val PICTURE = "picture"
 
         fun load(context: Context): VideoSettings = preferences(context).let {
-            VideoSettings(it.getInt(HEIGHT, 0), it.getInt(FPS, 0), it.getInt(MBPS, 0))
+            val picture = PictureMode.entries.find { mode -> mode.name == it.getString(PICTURE, null) }
+            VideoSettings(it.getInt(HEIGHT, 0), it.getInt(FPS, 0), it.getInt(MBPS, 0), picture ?: PictureMode.FIT)
         }
 
         private fun preferences(context: Context) =

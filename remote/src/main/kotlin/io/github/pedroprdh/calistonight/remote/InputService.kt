@@ -3,6 +3,7 @@ package io.github.pedroprdh.calistonight.remote
 
 import android.annotation.SuppressLint
 import android.os.IBinder
+import android.os.RemoteException
 import android.os.SystemClock
 import android.system.ErrnoException
 import android.system.Os
@@ -36,7 +37,41 @@ class InputService : IInputService.Stub() {
         send
     }
 
+    private var sizeOwner: IBinder? = null
+    private var resized = false
+
+    @Synchronized
+    override fun setDisplaySize(owner: IBinder, width: Int, height: Int): Boolean {
+        if (width !in 320..8192 || height !in 320..8192) return false
+        if (sizeOwner != owner) {
+            try {
+                // A forced size outlives the app and even a restart, so never leave it behind.
+                owner.linkToDeath({ resetDisplaySize() }, 0)
+            } catch (e: RemoteException) {
+                return false
+            }
+            sizeOwner = owner
+        }
+        resized = wm("size", "${width}x$height")
+        return resized
+    }
+
+    @Synchronized
+    override fun resetDisplaySize(): Boolean {
+        val done = wm("size", "reset")
+        if (done) resized = false
+        return done
+    }
+
+    private fun wm(vararg arguments: String): Boolean = try {
+        Runtime.getRuntime().exec(arrayOf("wm", *arguments)).waitFor() == 0
+    } catch (e: Exception) {
+        Log.w(TAG, "wm failed", e)
+        false
+    }
+
     override fun destroy() {
+        if (resized) resetDisplaySize()
         exitProcess(0) // closing the descriptors removes the devices
     }
 

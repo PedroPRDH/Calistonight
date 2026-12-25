@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.pedroprdh.calistonight.input.PictureMode
 import io.github.pedroprdh.calistonight.remote.RemoteState
 import io.github.pedroprdh.calistonight.remote.ShizukuLink
 import io.github.pedroprdh.calistonight.service.Discovery
@@ -184,6 +185,25 @@ private fun VideoSection() {
         settings = new
         new.save(context)
     }
+    Text(stringResource(R.string.picture_heading), style = MaterialTheme.typography.titleMedium)
+    Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        PictureMode.entries.forEach { mode ->
+            FilterChip(
+                selected = mode == settings.picture,
+                onClick = { change(settings.copy(picture = mode)) },
+                label = { Text(stringResource(pictureName(mode))) },
+            )
+        }
+    }
+    Text(stringResource(pictureNote(settings.picture)), style = MaterialTheme.typography.bodySmall)
+    val remote = rememberRemoteState()
+    if (settings.picture == PictureMode.RESIZE && remote != RemoteState.READY && remote != RemoteState.BLOCKED) {
+        Text(stringResource(R.string.picture_needs_shizuku), color = MaterialTheme.colorScheme.error)
+    }
+
     Text(stringResource(R.string.video_heading), style = MaterialTheme.typography.titleMedium)
     Choices(R.string.max_resolution, listOf(0, 720, 1080, 1440), settings.maxHeight, { "${it}p" }) {
         change(settings.copy(maxHeight = it))
@@ -195,6 +215,20 @@ private fun VideoSection() {
         change(settings.copy(maxMbps = it))
     }
     Text(stringResource(R.string.video_note), style = MaterialTheme.typography.bodySmall)
+}
+
+private fun pictureName(mode: PictureMode) = when (mode) {
+    PictureMode.FIT -> R.string.picture_fit
+    PictureMode.STRETCH -> R.string.picture_stretch
+    PictureMode.CROP -> R.string.picture_crop
+    PictureMode.RESIZE -> R.string.picture_resize
+}
+
+private fun pictureNote(mode: PictureMode) = when (mode) {
+    PictureMode.FIT -> R.string.picture_fit_note
+    PictureMode.STRETCH -> R.string.picture_stretch_note
+    PictureMode.CROP -> R.string.picture_crop_note
+    PictureMode.RESIZE -> R.string.picture_resize_note
 }
 
 @Composable
@@ -266,7 +300,7 @@ private fun UpdateSection() {
 
 /** Remote control needs Shizuku: this says what is still missing. */
 @Composable
-private fun RemoteSection() {
+private fun rememberRemoteState(): RemoteState {
     val context = LocalContext.current
     var state by remember { mutableStateOf(ShizukuLink.state) }
     DisposableEffect(context) {
@@ -275,6 +309,13 @@ private fun RemoteSection() {
         ShizukuLink.refresh()
         onDispose { subscription.close() }
     }
+    return state
+}
+
+@Composable
+private fun RemoteSection() {
+    val context = LocalContext.current
+    val state = rememberRemoteState()
 
     Text(stringResource(R.string.remote_heading), style = MaterialTheme.typography.titleMedium)
     Text(

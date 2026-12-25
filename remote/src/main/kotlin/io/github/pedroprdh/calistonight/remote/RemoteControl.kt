@@ -18,6 +18,7 @@ import io.github.pedroprdh.calistonight.input.HidGamepad
 import io.github.pedroprdh.calistonight.input.HidMouse
 import io.github.pedroprdh.calistonight.input.InputSink
 import io.github.pedroprdh.calistonight.input.KeyMap
+import io.github.pedroprdh.calistonight.input.PictureMode
 import io.github.pedroprdh.calistonight.input.RemoteEvent
 import io.github.pedroprdh.calistonight.input.ScreenMapping
 import io.github.pedroprdh.calistonight.input.TouchAction
@@ -30,13 +31,14 @@ import io.github.pedroprdh.calistonight.input.Uhid
  * devices, so Android shows a pointer and games see a real controller. A client in absolute
  * mouse mode has no use for a second pointer: its left button touches the screen instead.
  */
-class RemoteControl(context: Context) : InputSink {
+class RemoteControl(context: Context, private val picture: () -> PictureMode) : InputSink {
     private class Finger(val id: Int, var x: Float, var y: Float, var pressure: Float, val stylus: Boolean)
 
     private val displays = context.getSystemService(DisplayManager::class.java)
     private val clipboard = context.getSystemService(ClipboardManager::class.java)
     private val keyboard = KeyCharacterMap.load(KeyCharacterMap.VIRTUAL_KEYBOARD)
 
+    private var mode = PictureMode.FIT
     private var streamWidth = 1920
     private var streamHeight = 1080
 
@@ -57,6 +59,7 @@ class RemoteControl(context: Context) : InputSink {
     override fun startSession(streamWidth: Int, streamHeight: Int) {
         this.streamWidth = streamWidth
         this.streamHeight = streamHeight
+        mode = picture()
         absolute = false
     }
 
@@ -119,7 +122,7 @@ class RemoteControl(context: Context) : InputSink {
         // The whole panel in its current rotation, which is what injected positions refer to.
         @Suppress("DEPRECATION")
         displays.getDisplay(Display.DEFAULT_DISPLAY).getRealSize(size)
-        return ScreenMapping(streamWidth, streamHeight, size.x, size.y)
+        return ScreenMapping(streamWidth, streamHeight, size.x, size.y, mode)
     }
 
     private fun moveTo(service: IInputService, event: RemoteEvent.MousePosition) {

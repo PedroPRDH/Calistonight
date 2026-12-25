@@ -52,6 +52,7 @@ object ShizukuLink {
                 return
             }
             service = IInputService.Stub.asInterface(binder)
+            application?.let(ScreenShape::restoreLeftover)
             refresh()
         }
 

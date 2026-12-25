@@ -54,4 +54,14 @@
     <string name="remote_open">Open Shizuku</string>
     <string name="remote_allow">Allow control</string>
     <string name="remote_check">Check again</string>
+    <string name="picture_heading">Picture</string>
+    <string name="picture_fit">With bars</string>
+    <string name="picture_stretch">Stretch</string>
+    <string name="picture_crop">Zoom</string>
+    <string name="picture_resize">Adapt tablet</string>
+    <string name="picture_fit_note">The whole screen as it is. If its shape differs from the stream, there are black bars.</string>
+    <string name="picture_stretch_note">Fills everything. The image looks somewhat deformed.</string>
+    <string name="picture_crop_note">Fills everything without deforming. The edges that do not fit are cut off.</string>
+    <string name="picture_resize_note">While streaming, the tablet itself takes the shape Moonlight asks for: no bars, cuts or deformation. Use it horizontally; on its own screen you will see bars meanwhile. Needs Shizuku.</string>
+    <string name="picture_needs_shizuku">Shizuku is not connected: until it is, the stream has bars.</string>
 </resources>

@@ -53,4 +53,14 @@
     <string name="remote_open">Abrir Shizuku</string>
     <string name="remote_allow">Permitir control</string>
     <string name="remote_check">Volver a comprobar</string>
+    <string name="picture_heading">Imagen</string>
+    <string name="picture_fit">Con barras</string>
+    <string name="picture_stretch">Estirar</string>
+    <string name="picture_crop">Ampliar</string>
+    <string name="picture_resize">Adaptar la tablet</string>
+    <string name="picture_fit_note">La pantalla entera, tal cual. Si su forma no coincide con la transmisión, hay barras negras.</string>
+    <string name="picture_stretch_note">Ocupa todo. La imagen se ve algo deformada.</string>
+    <string name="picture_crop_note">Ocupa todo sin deformar. Se recortan los bordes que no entran.</string>
+    <string name="picture_resize_note">Mientras transmite, la tablet toma la forma que pide Moonlight: sin barras, recortes ni deformación. Usala en horizontal; en la propia tablet vas a ver barras mientras tanto. Necesita Shizuku.</string>
+    <string name="picture_needs_shizuku">Shizuku no está conectado: hasta entonces la transmisión lleva barras.</string>
 </resources>

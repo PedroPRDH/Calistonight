@@ -39,6 +39,10 @@ tools/interop/ C     empareja y transmite con el código oficial de moonlight-co
 - Moonlight abre el canal ENet antes de recibir video, así que un control mínimo entra en la Fase 2.
 - El permiso de captura se pide al tocar «Iniciar servidor», no cuando llega el cliente.
 - Android 14+ permite un solo VirtualDisplay por consentimiento: entre sesiones se desconecta la Surface.
+- El espejo de un VirtualDisplay solo sabe agregar barras. Para estirar o ampliar, el display toma el tamaño
+  de la pantalla y OpenGL lo redibuja en el codificador (`FrameScaler`); con barras, va directo. «Adaptar la
+  tablet» cambia la pantalla con `wm size` por Shizuku y la restaura al terminar, si muere la app o al
+  volver a conectar.
 - Resolución, FPS y bitrate los pide el cliente; los ajustes del host son topes.
 - El cliente ya reserva el 20 % del bitrate para FEC: lo que pide para video se usa tal cual.
 - Video sin cifrar por ahora. El audio se cifra (AES-CBC) si el cliente lo pide.

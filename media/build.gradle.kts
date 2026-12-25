@@ -16,5 +16,6 @@ android {
 }
 
 dependencies {
+    api(project(":protocol:input"))
     api(project(":protocol:stream"))
 }

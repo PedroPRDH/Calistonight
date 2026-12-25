@@ -19,6 +19,7 @@ dependencies {
     implementation(project(":discovery"))
     implementation(project(":media"))
     implementation(project(":remote"))
+    implementation(project(":protocol:input"))
     // The ENet library that protocol/stream loads.
     implementation(project(":native"))
     implementation(project(":protocol:nvhttp"))
