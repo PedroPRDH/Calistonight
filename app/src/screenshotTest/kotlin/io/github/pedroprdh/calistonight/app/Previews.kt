@@ -98,3 +98,8 @@ fun PhonePin() = Shown(ready.copy(status = ready.status.copy(pinPrompt = PinProm
 @Preview(name = "phone-landscape", device = "spec:width=851dp,height=393dp,dpi=320", locale = "es", uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun PhoneLandscape() = Shown(ready.copy(screenAspect = 2.22f, update = UpdateState.UpToDate))
+
+@PreviewTest
+@Preview(name = "tablet-home-ready-dark", device = TABLET, locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun TabletReadyDark() = Shown(ready)
