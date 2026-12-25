@@ -261,6 +261,16 @@ private fun VideoSection() {
     Choices(R.string.max_bitrate, listOf(0, 5, 10, 20, 40), settings.maxMbps, { "$it Mbps" }) {
         change(settings.copy(maxMbps = it))
     }
+    Text(stringResource(R.string.codec))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(true to R.string.automatic, false to R.string.codec_h264_only).forEach { (hevc, label) ->
+            FilterChip(
+                selected = settings.hevc == hevc,
+                onClick = { change(settings.copy(hevc = hevc)) },
+                label = { Text(stringResource(label)) },
+            )
+        }
+    }
     Text(stringResource(R.string.video_note), style = MaterialTheme.typography.bodySmall)
 }
 

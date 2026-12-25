@@ -9,6 +9,7 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
+import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.projection.MediaProjection
 import android.os.Build
@@ -20,6 +21,7 @@ import android.view.Surface
 import io.github.pedroprdh.calistonight.input.PictureMode
 import io.github.pedroprdh.calistonight.stream.EncodedFrame
 import io.github.pedroprdh.calistonight.stream.FrameSink
+import io.github.pedroprdh.calistonight.stream.VideoCodec
 import io.github.pedroprdh.calistonight.stream.VideoConfig
 import io.github.pedroprdh.calistonight.stream.VideoSource
 import kotlin.concurrent.thread
@@ -30,6 +32,7 @@ data class VideoLimits(
     val maxFps: Int = 0,
     val maxBitrateKbps: Int = 0,
     val picture: PictureMode = PictureMode.FIT,
+    val allowHevc: Boolean = true,
 )
 
 /** Changes the shape of the screen for [PictureMode.RESIZE]. */
@@ -152,6 +155,8 @@ class ScreenVideoSource(
     override fun unavailableReason(): String? =
         if (synchronized(lock) { projection } == null) unavailableMessage else null
 
+    override fun offersHevc(): Boolean = limits().allowHevc && hasHevcEncoder
+
     override fun start(config: VideoConfig, sink: FrameSink) {
         stop()
         val settings = limits()
@@ -246,13 +251,17 @@ class ScreenVideoSource(
         } else {
             config.bitrateKbps
         }
+        val mime = when (config.codec) {
+            VideoCodec.H264 -> MediaFormat.MIMETYPE_VIDEO_AVC
+            VideoCodec.HEVC -> MediaFormat.MIMETYPE_VIDEO_HEVC
+        }
         var lowLatency = true
         while (true) {
-            val codec = MediaCodec.createEncoderByType(MIME)
+            val codec = MediaCodec.createEncoderByType(mime)
             try {
-                val (width, height) = supportedSize(codec, config.width, config.height, limits.maxHeight)
+                val (width, height) = supportedSize(codec, mime, config.width, config.height, limits.maxHeight)
                 codec.configure(
-                    format(width, height, fps, bitrate * 1000, lowLatency),
+                    format(mime, width, height, fps, bitrate * 1000, lowLatency),
                     null,
                     null,
                     MediaCodec.CONFIGURE_FLAG_ENCODE,
@@ -272,8 +281,14 @@ class ScreenVideoSource(
     }
 
     /** The requested size, scaled down with the same shape until the encoder takes it. */
-    private fun supportedSize(codec: MediaCodec, width: Int, height: Int, maxHeight: Int): Pair<Int, Int> {
-        val video = checkNotNull(codec.codecInfo.getCapabilitiesForType(MIME).videoCapabilities)
+    private fun supportedSize(
+        codec: MediaCodec,
+        mime: String,
+        width: Int,
+        height: Int,
+        maxHeight: Int,
+    ): Pair<Int, Int> {
+        val video = checkNotNull(codec.codecInfo.getCapabilitiesForType(mime).videoCapabilities)
         var target = if (maxHeight in 1 until height) maxHeight else height
         while (target >= 240) {
             val w = align((width.toLong() * target / height).toInt(), video.widthAlignment)
@@ -289,8 +304,8 @@ class ScreenVideoSource(
         return value / step * step
     }
 
-    private fun format(width: Int, height: Int, fps: Int, bitsPerSecond: Int, lowLatency: Boolean) =
-        MediaFormat.createVideoFormat(MIME, width, height).apply {
+    private fun format(mime: String, width: Int, height: Int, fps: Int, bitsPerSecond: Int, lowLatency: Boolean) =
+        MediaFormat.createVideoFormat(mime, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, bitsPerSecond)
             setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
@@ -360,7 +375,13 @@ class ScreenVideoSource(
     }
 
     private companion object {
-        const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
+        // A software HEVC encoder could not keep up with a screen.
+        val hasHevcEncoder by lazy {
+            MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+                info.isEncoder && info.isHardwareAccelerated &&
+                    info.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_VIDEO_HEVC, ignoreCase = true) }
+            }
+        }
         const val REDRAW_AFTER_NANOS = 250_000_000L
     }
 }

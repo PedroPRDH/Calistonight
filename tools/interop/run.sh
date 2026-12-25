@@ -163,5 +163,6 @@ run_case "RSA client, wrong PIN" 1111 2222 rsa wrong-pin
 run_case "streaming" 1357 1357 rsa ok 240 200 0 stereo
 run_case "streaming with 4% packet loss, encrypted audio" 2468 2468 rsa ok 240 200 25 encrypted
 run_case "streaming with 5.1 audio" 1122 1122 rsa ok 240 200 0 surround
+run_case "streaming HEVC" 3344 3344 rsa ok 240 200 0 hevc
 reconnect_case
 echo "interop: all cases passed"

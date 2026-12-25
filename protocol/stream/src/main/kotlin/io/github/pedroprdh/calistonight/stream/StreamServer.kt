@@ -125,6 +125,8 @@ class StreamServer(
 
     override val isStreaming: Boolean get() = session != null
 
+    override val offersHevc: Boolean get() = video.offersHevc()
+
     override fun launch(request: LaunchRequest): Int {
         if (!running) throw LaunchException("The host is stopping")
         video.unavailableReason()?.let { throw LaunchException(it) }
@@ -220,7 +222,9 @@ class StreamServer(
             "DESCRIBE" -> body = "a=x-ss-general.featureFlags:$PEN_TOUCH_EVENTS\r\n" +
                 "a=x-ss-general.encryptionSupported:${ENCRYPT_CONTROL or ENCRYPT_AUDIO}\r\n" +
                 "a=x-ss-general.encryptionRequested:$ENCRYPT_CONTROL\r\n" +
-                AudioLayout.ALL.joinToString("") { "a=fmtp:97 surround-params=${it.surroundParams}\r\n" }
+                AudioLayout.ALL.joinToString("") { "a=fmtp:97 surround-params=${it.surroundParams}\r\n" } +
+                // How GameStream says HEVC is on offer: the start of a VPS.
+                (if (video.offersHevc()) "sprop-parameter-sets=AAAAAU\r\n" else "")
             "SETUP" -> {
                 // e.g. streamid=control/13/0
                 val type = request.target.substringAfter('=', "").substringBefore('/')

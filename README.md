@@ -11,7 +11,7 @@ Calistonight convierte una tablet Android (10 o superior) en un host compatible 
 | --- | --- | --- |
 | 1 | Descubrimiento en la red, HTTP/HTTPS, emparejamiento por PIN | Funciona en una tablet real |
 | 2 | Video (MediaProjection → H.264 → RTP con FEC) y canal de control mínimo | Funciona en una tablet real |
-| 3 | Audio (Opus, estéreo) | Escrita; falta probarla en una tablet real |
+| 3 | Audio (Opus, estéreo) | Funciona en una tablet real |
 | 4 | Control remoto (mouse, teclado, toques y mando, con Shizuku) | Escrita; falta probarla en una tablet real |
 | 5 | Estabilidad: reconexión, aviso de captura detenida, segundo plano, diagnóstico | Escrita; falta probarla en una tablet real |
 
@@ -36,6 +36,12 @@ está permitida. En HyperOS/MIUI conviene además poner la batería de Calistoni
 - En la sección *Segundo plano*, tocá **No restringir** para que Android no cierre el servidor.
 - **Compartir informe de diagnóstico** reúne los últimos eventos, el último cierre inesperado y cómo venía la
   transmisión (FPS y kbit/s). Incluye nombres de equipos e IP locales; nada sale de la tablet si no lo compartís.
+
+## Códec
+
+Calistonight ofrece HEVC (H.265) además de H.264 si la tablet tiene codificador HEVC por hardware. Se ve mejor
+con el mismo ancho de banda, y Moonlight lo elige solo cuando el equipo que recibe lo soporta. Si algo falla,
+en la sección *Video* elegí **Solo H.264**.
 
 ## Imagen y barras negras
 

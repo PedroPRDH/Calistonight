@@ -71,4 +71,6 @@
     <string name="battery_xiaomi">On HyperOS also set Calistonight\'s battery saver to “No restrictions” in the app info.</string>
     <string name="diagnostics_share">Share diagnostic report</string>
     <string name="diagnostics_note">If something fails, send it. It includes device names and local IP addresses, no keys.</string>
+    <string name="codec">Codec</string>
+    <string name="codec_h264_only">H.264 only</string>
 </resources>

@@ -19,6 +19,9 @@ class LaunchException(message: String) : Exception(message)
 interface LaunchHandler {
     val isStreaming: Boolean
 
+    /** Whether clients may ask for HEVC besides H.264. */
+    val offersHevc: Boolean get() = false
+
     /**
      * Prepares a session for the client, replacing any other.
      * @return the TCP port of the RTSP server.

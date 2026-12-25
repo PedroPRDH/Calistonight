@@ -7,7 +7,7 @@ El protocolo vive en módulos sin Android, así se puede probar en una PC.
 ```
 app/                 UI Compose: estado, iniciar/detener, PIN, límites de video, equipos emparejados
 service/             Foreground Service (connectedDevice + mediaProjection) y estado que observa la UI
-media/               MediaProjection → H.264 (MediaCodec) y AudioPlaybackCapture
+media/               MediaProjection → H.264 o HEVC (MediaCodec) y AudioPlaybackCapture
 remote/              Shizuku: inyección de eventos y dispositivos UHID
 discovery/           mDNS _nvstream._tcp con NsdManager
 native/              ENet y libopus (C) con sus puentes JNI

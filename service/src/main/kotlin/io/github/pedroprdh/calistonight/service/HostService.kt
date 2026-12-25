@@ -66,7 +66,13 @@ class HostService : Service() {
             unavailableMessage = getString(R.string.capture_missing),
             limits = {
                 val settings = VideoSettings.load(applicationContext)
-                VideoLimits(settings.maxHeight, settings.maxFps, settings.maxMbps * 1000, settings.picture)
+                VideoLimits(
+                    settings.maxHeight,
+                    settings.maxFps,
+                    settings.maxMbps * 1000,
+                    settings.picture,
+                    settings.hevc,
+                )
             },
             resizer = object : ScreenResizer {
                 override fun match(width: Int, height: Int) = ScreenShape.match(applicationContext, width, height)
