@@ -17,6 +17,7 @@ import android.provider.Settings
 import android.util.Log
 import io.github.pedroprdh.calistonight.crypto.IdentityStore
 import io.github.pedroprdh.calistonight.discovery.MdnsAdvertiser
+import io.github.pedroprdh.calistonight.media.ScreenAudioSource
 import io.github.pedroprdh.calistonight.media.ScreenVideoSource
 import io.github.pedroprdh.calistonight.media.VideoLimits
 import io.github.pedroprdh.calistonight.nvhttp.HostConfig
@@ -114,6 +115,7 @@ class HostService : Service() {
             HostRuntime.pins.onChange = ::showPinRequest
             val streaming = StreamServer(
                 screen,
+                ScreenAudioSource(applicationContext, screen::currentProjection) { Log.i(TAG, it) },
                 log = { Log.i(TAG, it) },
                 onSessionChanged = { client ->
                     lifecycle.execute { setStreamingTo(client?.hostAddress) }

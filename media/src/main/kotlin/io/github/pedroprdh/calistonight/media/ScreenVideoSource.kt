@@ -82,6 +82,9 @@ class ScreenVideoSource(
         )
     }
 
+    /** Null while the screen capture is not allowed. */
+    fun currentProjection(): MediaProjection? = synchronized(lock) { projection }
+
     /** Gives the screen capture back to the system. */
     fun release() {
         val old = synchronized(lock) { projection.also { forgetProjection() } }

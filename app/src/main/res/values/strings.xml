@@ -20,7 +20,7 @@
     <string name="paired_none">None yet.</string>
     <string name="unpair_all">Forget all devices</string>
     <string name="need_local_network">Allow access to the local network so other devices can connect.</string>
-    <string name="phase_note">Video is new and has no sound or remote input yet.</string>
+    <string name="phase_note">Picture and sound work; remote input is not implemented yet.</string>
     <string name="capture_ready">Screen capture is allowed. Start “Desktop” in Moonlight.</string>
     <string name="capture_needed">Without screen capture, devices can pair but not stream.</string>
     <string name="capture_allow">Allow screen capture</string>
@@ -41,4 +41,5 @@
     <string name="update_retry">Try again</string>
     <string name="update_failed">The update failed: %1$s</string>
     <string name="update_check">Check for updates</string>
+    <string name="audio_missing">Without the “record audio” permission the stream has no sound. The microphone is not used.</string>
 </resources>

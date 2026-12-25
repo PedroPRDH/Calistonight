@@ -8,6 +8,8 @@ class LaunchRequest(
     /** AES key of the session (`rikey`); secret. */
     val key: ByteArray,
     val clientAddress: InetAddress,
+    /** `rikeyid`: seeds the IV of encrypted audio. */
+    val keyId: Int = 0,
 )
 
 /** A refusal whose message Moonlight shows to the user. */

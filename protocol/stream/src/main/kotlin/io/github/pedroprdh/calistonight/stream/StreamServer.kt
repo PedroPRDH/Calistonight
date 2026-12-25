@@ -37,12 +37,13 @@ data class StreamPorts(
 /**
  * The streaming side of the host: RTSP handshake, encrypted control channel and video packets,
  * for one client at a time. Sockets stay open from [start] to [close]; a session exists from
- * /launch until the client leaves. Audio and input are not implemented yet.
+ * /launch until the client leaves. Input is not implemented yet.
  *
  * Only the address that launched can talk to the session.
  */
 class StreamServer(
     private val video: VideoSource,
+    private val audio: AudioSource = AudioSource.None,
     private val ports: StreamPorts = StreamPorts(),
     private val log: (String) -> Unit = {},
     /** Gets the client while a session exists, null afterwards. Any thread. */
@@ -50,8 +51,9 @@ class StreamServer(
     /** Lets tests lose packets. */
     private val datagramFilter: () -> Boolean = { true },
 ) : LaunchHandler, Closeable {
-    private class Session(val client: InetAddress, key: ByteArray) {
-        val crypto = ControlCrypto(SecretKeySpec(key, "AES"))
+    private class Session(val client: InetAddress, key: ByteArray, val keyId: Int) {
+        val key = SecretKeySpec(key, "AES")
+        val crypto = ControlCrypto(this.key)
         val connectData = random.nextInt()
         val pingPayload = String(CharArray(16) { ALPHABET[random.nextInt(ALPHABET.length)] })
         val createdAt = System.nanoTime()
@@ -60,6 +62,9 @@ class StreamServer(
         @Volatile var videoPeer: InetSocketAddress? = null
         var playing = false // guarded by lock
         var videoStarted = false // guarded by lock
+        @Volatile var audioPeer: InetSocketAddress? = null
+        var audioStarted = false // guarded by lock
+        var encoder: OpusEncoder? = null // media thread only
         var controlPeer = 0L // control thread only
     }
 
@@ -73,9 +78,9 @@ class StreamServer(
     private var controlThread: Thread? = null
     private val controlTasks = ConcurrentLinkedQueue<(EnetHost) -> Unit>()
 
-    // Starting and stopping the encoder happens here, in order.
-    private val videoExecutor: ExecutorService =
-        Executors.newSingleThreadExecutor { Thread(it, "stream-video") }
+    // Starting and stopping the encoders happens here, in order.
+    private val mediaExecutor: ExecutorService =
+        Executors.newSingleThreadExecutor { Thread(it, "stream-media") }
 
     val rtspPort: Int get() = rtsp?.localPort ?: 0
 
@@ -100,7 +105,7 @@ class StreamServer(
         }
         thread(name = "stream-rtsp") { acceptRtsp() }
         thread(name = "stream-video-ping") { receiveVideoPings() }
-        thread(name = "stream-audio-ping") { drainAudio() }
+        thread(name = "stream-audio-ping") { receiveAudioPings() }
     }
 
     override val isStreaming: Boolean get() = session != null
@@ -109,7 +114,7 @@ class StreamServer(
         if (!running) throw LaunchException("The host is stopping")
         video.unavailableReason()?.let { throw LaunchException(it) }
         session?.let { end(it, "replaced by a new launch", notifyClient = true) }
-        synchronized(lock) { session = Session(request.clientAddress, request.key) }
+        synchronized(lock) { session = Session(request.clientAddress, request.key, request.keyId) }
         log("session launched by ${request.clientAddress.hostAddress}")
         onSessionChanged(request.clientAddress)
         return rtspPort
@@ -126,8 +131,8 @@ class StreamServer(
         videoSocket?.close()
         audioSocket?.close()
         controlThread?.join(1000)
-        videoExecutor.shutdown()
-        videoExecutor.awaitTermination(2, TimeUnit.SECONDS)
+        mediaExecutor.shutdown()
+        mediaExecutor.awaitTermination(2, TimeUnit.SECONDS)
     }
 
     private fun end(ending: Session, reason: String, notifyClient: Boolean) {
@@ -136,7 +141,12 @@ class StreamServer(
             session = null
         }
         log("session ended: $reason")
-        runOnVideoThread { video.stop() }
+        runOnMediaThread {
+            video.stop()
+            audio.stop()
+            ending.encoder?.close()
+            ending.encoder = null
+        }
         controlTasks.add { enet ->
             val peer = ending.controlPeer
             if (peer != 0L) {
@@ -148,13 +158,15 @@ class StreamServer(
         onSessionChanged(null)
     }
 
-    private fun runOnVideoThread(task: () -> Unit) {
-        if (!videoExecutor.isShutdown) {
-            videoExecutor.execute {
+    private fun runOnMediaThread(task: () -> Unit) {
+        if (!mediaExecutor.isShutdown) {
+            mediaExecutor.execute {
                 try {
                     task()
                 } catch (e: Exception) {
-                    log("video source failed: $e")
+                    log("media source failed: $e")
+                } catch (e: UnsatisfiedLinkError) {
+                    log("media source failed: $e")
                 }
             }
         }
@@ -186,9 +198,9 @@ class StreamServer(
         when (request.method) {
             "OPTIONS" -> Unit
             "DESCRIBE" -> body = "a=x-ss-general.featureFlags:0\r\n" +
-                "a=x-ss-general.encryptionSupported:$ENCRYPT_CONTROL\r\n" +
+                "a=x-ss-general.encryptionSupported:${ENCRYPT_CONTROL or ENCRYPT_AUDIO}\r\n" +
                 "a=x-ss-general.encryptionRequested:$ENCRYPT_CONTROL\r\n" +
-                "a=fmtp:97 surround-params=21101\r\n" // stereo Opus
+                AudioLayout.ALL.joinToString("") { "a=fmtp:97 surround-params=${it.surroundParams}\r\n" }
             "SETUP" -> {
                 // e.g. streamid=control/13/0
                 val type = request.target.substringAfter('=', "").substringBefore('/')
@@ -223,6 +235,7 @@ class StreamServer(
             "PLAY" -> synchronized(lock) {
                 current.playing = true
                 startVideoIfReady(current)
+                startAudioIfReady(current)
             }
             else -> status = "404 NOT FOUND"
         }
@@ -274,8 +287,8 @@ class StreamServer(
         current.videoStarted = true
         val packetizer = VideoPacketizer(announcement.packetSize, announcement.minParity)
         val sink = FrameSink { frame -> sendFrame(current, packetizer, frame) }
-        runOnVideoThread {
-            if (session !== current) return@runOnVideoThread
+        runOnMediaThread {
+            if (session !== current) return@runOnMediaThread
             try {
                 video.start(announcement.video, sink)
                 log("video started")
@@ -311,16 +324,82 @@ class StreamServer(
         if (!sent) video.requestKeyFrame()
     }
 
-    // ---- Audio (Phase 3): swallow the client's pings so they are not refused ----
+    // ---- Audio ----
 
-    private fun drainAudio() {
+    private fun receiveAudioPings() {
         val socket = audioSocket ?: return
         val packet = DatagramPacket(ByteArray(256), 256)
         while (running) {
             try {
+                packet.length = packet.data.size
                 socket.receive(packet)
             } catch (e: IOException) {
                 if (running) log("audio socket: $e")
+                continue
+            }
+            val current = session ?: continue
+            if (packet.address != current.client || !isPing(packet, current)) continue
+            val peer = packet.socketAddress as InetSocketAddress
+            if (peer == current.audioPeer) continue
+            synchronized(lock) {
+                current.audioPeer = peer
+                startAudioIfReady(current)
+            }
+        }
+    }
+
+    /** Must hold [lock]. */
+    private fun startAudioIfReady(current: Session) {
+        val announcement = current.announcement ?: return
+        if (current !== session || current.audioStarted || !current.playing || current.audioPeer == null) return
+        current.audioStarted = true
+        runOnMediaThread {
+            if (session !== current) return@runOnMediaThread
+            // Sound is worth losing, the picture is not: a failure here leaves the stream up.
+            val layout = announcement.audioLayout
+            val encoder = OpusEncoder(layout)
+            current.encoder = encoder
+            val samples = announcement.audioPacketMs * SAMPLES_PER_MS
+            val key = current.key.takeIf { announcement.encryptAudio }
+            val sink = audioSink(current, encoder, layout, samples, AudioPacketizer(announcement.audioPacketMs, key, current.keyId))
+            if (audio.start(samples, sink)) {
+                log("audio started: ${layout.channels} channels, ${announcement.audioPacketMs} ms")
+            } else {
+                log("streaming without audio")
+            }
+        }
+    }
+
+    private fun audioSink(
+        current: Session,
+        encoder: OpusEncoder,
+        layout: AudioLayout,
+        samples: Int,
+        packetizer: AudioPacketizer,
+    ): PcmSink {
+        // The tablet's sound is stereo; surround clients get it on their front speakers.
+        val spread = if (layout.channels > 2) ShortArray(samples * layout.channels) else null
+        val encoded = ByteArray(1400)
+        return PcmSink { stereo ->
+            val socket = audioSocket
+            val peer = current.audioPeer
+            if (session !== current || socket == null || peer == null) return@PcmSink
+            val input = spread?.also { out ->
+                for (i in 0 until samples) {
+                    out[i * layout.channels] = stereo[i * 2]
+                    out[i * layout.channels + 1] = stereo[i * 2 + 1]
+                }
+            } ?: stereo
+            val length = encoder.encode(input, samples, encoded)
+            if (length <= 0) return@PcmSink
+            packetizer.packetize(encoded, length) { data ->
+                if (datagramFilter()) {
+                    try {
+                        socket.send(DatagramPacket(data, data.size, peer))
+                    } catch (e: IOException) {
+                        // A lost audio packet is not worth a log line every few milliseconds.
+                    }
+                }
             }
         }
     }
@@ -410,6 +489,8 @@ class StreamServer(
     private companion object {
         const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
         const val ENCRYPT_CONTROL = 0x01
+        const val ENCRYPT_AUDIO = 0x04
+        const val SAMPLES_PER_MS = 48
         const val SESSION_ID_FLAG = 0x02
         const val REQUEST_IDR = 0x0302
         const val INVALIDATE_REFERENCES = 0x0301

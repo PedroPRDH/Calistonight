@@ -6,7 +6,7 @@
 #   ./gradlew :tools:devhost:installDist && tools/interop/run.sh
 #
 # Needs: git, a C compiler, a JDK (for jni.h), python3, and the development files
-# of OpenSSL, libcurl and expat. Uses the default GameStream stream ports on this machine.
+# of OpenSSL, libcurl, expat and Opus. Uses the default GameStream stream ports on this machine.
 # DEVHOST overrides the command that starts the test host.
 # MOONLIGHT_COMMON_C and NANORS_DIR reuse existing checkouts instead of cloning.
 
@@ -50,18 +50,20 @@ ${CC:-cc} -std=gnu11 -O1 -w -DHAS_SOCKLEN_T -DHAS_POLL -DHAS_FCNTL -DHAS_GETADDR
     -I"$mcc/src" -I"$enet/include" -I"$work/include" -I"$nanors" -I"$nanors/deps" -I"$nanors/deps/obl" \
     "$root/tools/interop/moonlight_client.c" "$mcc"/src/*.c "$enet"/*.c "$nanors"/rs.c "$nanors"/deps/obl/*.c \
     -o "$work/moonlight_client" \
-    -lcurl -lssl -lcrypto -lexpat -lpthread
+    -lcurl -lssl -lcrypto -lexpat -lopus -lpthread
 
 java_home=${JAVA_HOME:-$(dirname "$(dirname "$(readlink -f "$(command -v javac)")")")}
 ${CC:-cc} -std=gnu11 -O1 -shared -fPIC -DHAS_SOCKLEN_T -DHAS_POLL -DHAS_FCNTL -DHAS_GETADDRINFO -DHAS_GETNAMEINFO \
     -I"$enet/include" -I"$java_home/include" -I"$java_home/include/linux" \
     "$root/native/src/main/cpp/enet_jni.c" "$enet"/*.c \
     -o "$work/libcalistonight_enet.so" -lpthread
+${CC:-cc} -std=gnu11 -O1 -shared -fPIC -I/usr/include/opus -I"$java_home/include" -I"$java_home/include/linux" \
+    "$root/native/src/main/cpp/opus_jni.c" -o "$work/libcalistonight_opus.so" -lopus
 export JAVA_OPTS="-Djava.library.path=$work"
 
 devhost=${DEVHOST:-$root/tools/devhost/build/install/devhost/bin/devhost}
 
-run_case() { # name host-pin client-pin key-type expectation [frames minimum drop-every]
+run_case() { # name host-pin client-pin key-type expectation [frames minimum drop-every audio]
     echo "== $1"
     local case_dir=$work/case-$RANDOM
     mkdir "$case_dir"
@@ -69,7 +71,7 @@ run_case() { # name host-pin client-pin key-type expectation [frames minimum dro
     local host_options=() client_options=()
     if [[ $# -ge 8 ]]; then
         host_options=(--record "$case_dir/sent.bin" --drop-every "$8")
-        client_options=("$6" "$case_dir/received.bin")
+        client_options=("$6" "$case_dir/received.bin" "$9")
     fi
 
     # DEVHOST may be a command with arguments, so it is split on purpose.
@@ -106,12 +108,16 @@ run_case() { # name host-pin client-pin key-type expectation [frames minimum dro
 
     if [[ $# -ge 8 ]]; then
         python3 -I "$root/tools/interop/compare_frames.py" "$case_dir/sent.bin" "$case_dir/received.bin" "$7"
+        local channels=2
+        [[ $9 == surround ]] && channels=6
+        python3 -I "$root/tools/interop/check_audio.py" "$case_dir/received.bin.pcm" "$channels"
     fi
 }
 
 run_case "RSA client, correct PIN" 4271 4271 rsa ok
 run_case "EC client, correct PIN" 0931 0931 ec ok
 run_case "RSA client, wrong PIN" 1111 2222 rsa wrong-pin
-run_case "streaming" 1357 1357 rsa ok 240 200 0
-run_case "streaming with 4% packet loss" 2468 2468 rsa ok 240 200 25
+run_case "streaming" 1357 1357 rsa ok 240 200 0 stereo
+run_case "streaming with 4% packet loss, encrypted audio" 2468 2468 rsa ok 240 200 25 encrypted
+run_case "streaming with 5.1 audio" 1122 1122 rsa ok 240 200 0 surround
 echo "interop: all cases passed"

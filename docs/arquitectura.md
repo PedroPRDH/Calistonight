@@ -7,14 +7,14 @@ El protocolo vive en módulos sin Android, así se puede probar en una PC.
 ```
 app/                 UI Compose: estado, iniciar/detener, PIN, límites de video, equipos emparejados
 service/             Foreground Service (connectedDevice + mediaProjection) y estado que observa la UI
-media/               MediaProjection → VirtualDisplay → MediaCodec H.264
+media/               MediaProjection → H.264 (MediaCodec) y AudioPlaybackCapture
 discovery/           mDNS _nvstream._tcp con NsdManager
-native/              ENet (C) y su puente JNI
+native/              ENet y libopus (C) con sus puentes JNI
 core/crypto/   JVM   certificados, AES, firmas, clientes emparejados
 protocol/
   pairing/     JVM   /pair y manejo del PIN
   nvhttp/      JVM   servidor HTTP/HTTPS: serverinfo, applist, launch, resume, cancel
-  stream/      JVM   RTSP, canal de control, paquetes de video y FEC
+  stream/      JVM   RTSP, canal de control, paquetes de video y audio, FEC
 tools/devhost/ JVM   el mismo host en una PC, con video sintético
 tools/interop/ C     empareja y transmite con el código oficial de moonlight-common-c
 ```
@@ -22,7 +22,6 @@ tools/interop/ C     empareja y transmite con el código oficial de moonlight-co
 ## Módulos previstos
 
 ```
-media/               AudioPlaybackCapture + Opus (fase 3)
 input/api|shizuku|root/      InputInjector y sus backends (fase 4)
 ```
 
@@ -46,7 +45,11 @@ input/api|shizuku|root/      InputInjector y sus backends (fase 4)
 - Android 14+ permite un solo VirtualDisplay por consentimiento: entre sesiones se desconecta la Surface.
 - Resolución, FPS y bitrate los pide el cliente; los ajustes del host son topes.
 - El cliente ya reserva el 20 % del bitrate para FEC: lo que pide para video se usa tal cual.
-- Video sin cifrar por ahora. La FEC es Reed-Solomon sobre GF(2^8) compatible con nanors, en Kotlin.
+- Video sin cifrar por ahora. El audio se cifra (AES-CBC) si el cliente lo pide.
+- Opus con bitrate constante: la FEC de audio (4+2) exige paquetes del mismo tamaño. Se usa libopus porque
+  el codificador de Android no deja elegir cuadros de 5 ms.
+- La tablet captura en estéreo; en 5.1/7.1 el sonido va a los parlantes delanteros.
+- La FEC es Reed-Solomon sobre GF(2^8) compatible con nanors, en Kotlin.
 - Un solo cliente a la vez, y solo la IP que hizo `/launch` puede usar la sesión.
 - Para H.264 el cliente no recorta el relleno de ceros del último paquete; es lo esperado.
 - Android 17 (`targetSdk 37`) exige el permiso `ACCESS_LOCAL_NETWORK`.

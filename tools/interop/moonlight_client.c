@@ -5,6 +5,7 @@
 //
 // Usage: moonlight_client HTTP_PORT HTTPS_PORT PIN rsa|ec ok|wrong-pin [FRAME_COUNT FRAME_FILE]
 
+#include <opus/opus_multistream.h>
 #include <curl/curl.h>
 #include <stdarg.h>
 #include <stdatomic.h>
@@ -198,6 +199,47 @@ static int submitDecodeUnit(PDECODE_UNIT unit) {
     return DR_OK;
 }
 
+// ---- Audio ----
+
+static FILE* audioFile;
+static OpusMSDecoder* audioDecoder;
+static int audioChannels;
+static int audioSamples;
+static atomic_int audioDecoded;
+static atomic_int audioLost;
+static atomic_int audioErrors;
+
+static int audioInit(int audioConfiguration, const POPUS_MULTISTREAM_CONFIGURATION opus, void* context, int flags) {
+    int error = OPUS_OK;
+
+    (void)audioConfiguration;
+    (void)context;
+    (void)flags;
+    audioChannels = opus->channelCount;
+    audioSamples = opus->samplesPerFrame;
+    audioDecoder = opus_multistream_decoder_create(opus->sampleRate, opus->channelCount, opus->streams,
+                                                   opus->coupledStreams, opus->mapping, &error);
+    printf("  audio: %d channels, %d streams, %d samples per packet\n",
+           opus->channelCount, opus->streams, opus->samplesPerFrame);
+    return error == OPUS_OK ? 0 : -1;
+}
+
+static void audioPlay(char* data, int length) {
+    static opus_int16 pcm[5760 * 8];
+    int samples;
+
+    if (data == NULL) {
+        atomic_fetch_add(&audioLost, 1);
+    }
+    samples = opus_multistream_decode(audioDecoder, (const unsigned char*)data, length, pcm, audioSamples, 0);
+    if (samples != audioSamples) {
+        atomic_fetch_add(&audioErrors, 1);
+        return;
+    }
+    fwrite(pcm, sizeof(pcm[0]), (size_t)(samples * audioChannels), audioFile);
+    atomic_fetch_add(&audioDecoded, 1);
+}
+
 static void stageFailed(int stage, int errorCode) {
     fprintf(stderr, "stage '%s' failed: %d\n", LiGetStageName(stage), errorCode);
 }
@@ -225,13 +267,15 @@ static bool waitFor(atomic_int* value, int target, int seconds) {
     return atomic_load(value) >= target;
 }
 
-static bool stream(const Host* host, int frameCount) {
+static bool stream(const Host* host, int frameCount, const char* audioMode) {
     static const unsigned char key[16] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
     static char sessionUrl[256];
     SERVER_INFORMATION server;
     STREAM_CONFIGURATION config;
     CONNECTION_LISTENER_CALLBACKS listener;
     DECODER_RENDERER_CALLBACKS decoder;
+    AUDIO_RENDERER_CALLBACKS audio;
+    bool surround = strcmp(audioMode, "surround") == 0;
     char* body;
     char* start;
     char* end;
@@ -270,9 +314,9 @@ static bool stream(const Host* host, int frameCount) {
     config.bitrate = 20000;
     config.packetSize = 1024;
     config.streamingRemotely = STREAM_CFG_LOCAL;
-    config.audioConfiguration = AUDIO_CONFIGURATION_STEREO;
+    config.audioConfiguration = surround ? AUDIO_CONFIGURATION_51_SURROUND : AUDIO_CONFIGURATION_STEREO;
     config.supportedVideoFormats = VIDEO_FORMAT_H264;
-    config.encryptionFlags = ENCFLG_NONE;
+    config.encryptionFlags = strcmp(audioMode, "encrypted") == 0 ? ENCFLG_AUDIO : ENCFLG_NONE;
     memcpy(config.remoteInputAesKey, key, sizeof(key));
     config.remoteInputAesIv[0] = 0x12;
     config.remoteInputAesIv[1] = 0x34;
@@ -288,7 +332,13 @@ static bool stream(const Host* host, int frameCount) {
     decoder.submitDecodeUnit = submitDecodeUnit;
     decoder.capabilities = CAPABILITY_DIRECT_SUBMIT;
 
-    if (LiStartConnection(&server, &config, &listener, &decoder, NULL, NULL, 0, NULL, 0) != 0) {
+    LiInitializeAudioCallbacks(&audio);
+    audio.init = audioInit;
+    audio.decodeAndPlaySample = audioPlay;
+    // A slow decoder gets 10 ms packets; the surround case covers that size.
+    audio.capabilities = surround ? CAPABILITY_SLOW_OPUS_DECODER : 0;
+
+    if (LiStartConnection(&server, &config, &listener, &decoder, &audio, NULL, 0, NULL, 0) != 0) {
         fprintf(stderr, "the client could not connect\n");
         return false;
     }
@@ -325,6 +375,13 @@ static bool stream(const Host* host, int frameCount) {
     LiStopConnection();
     printf("  received %d frames, %d of them key frames\n",
            atomic_load(&receivedFrames), atomic_load(&receivedKeyFrames));
+    printf("  audio packets: %d decoded, %d concealed as lost, %d errors\n",
+           atomic_load(&audioDecoded), atomic_load(&audioLost), atomic_load(&audioErrors));
+    // A couple of packets can be in flight when the stream stops.
+    if (atomic_load(&audioErrors) != 0 || atomic_load(&audioLost) > 4) {
+        fprintf(stderr, "the audio arrived damaged\n");
+        passed = false;
+    }
     return passed && responseContains(host, host->client, "/serverinfo", "<currentgame>0</currentgame>");
 }
 
@@ -336,8 +393,8 @@ int main(int argc, char** argv) {
     int expected;
     int status;
 
-    if (argc != 6 && argc != 8) {
-        fprintf(stderr, "usage: %s HTTP_PORT HTTPS_PORT PIN rsa|ec ok|wrong-pin [FRAMES FILE]\n", argv[0]);
+    if (argc != 6 && argc != 9) {
+        fprintf(stderr, "usage: %s HTTP_PORT HTTPS_PORT PIN rsa|ec ok|wrong-pin [FRAMES FILE stereo|encrypted|surround]\n", argv[0]);
         return 2;
     }
 
@@ -378,12 +435,17 @@ int main(int argc, char** argv) {
         }
         printf("  unpaired client is rejected\n");
 
-        if (argc == 8) {
+        if (argc == 9) {
+            char audioPath[4096];
+
+            snprintf(audioPath, sizeof(audioPath), "%s.pcm", argv[7]);
             frameFile = fopen(argv[7], "wb");
-            if (frameFile == NULL || !stream(&host, atoi(argv[6]))) {
+            audioFile = fopen(audioPath, "wb");
+            if (frameFile == NULL || audioFile == NULL || !stream(&host, atoi(argv[6]), argv[8])) {
                 return 1;
             }
             fclose(frameFile);
+            fclose(audioFile);
         }
     }
 

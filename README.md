@@ -11,11 +11,12 @@ Calistonight convierte una tablet Android (10 o superior) en un host compatible 
 | --- | --- | --- |
 | 1 | Descubrimiento en la red, HTTP/HTTPS, emparejamiento por PIN | Funciona en una tablet real |
 | 2 | Video (MediaProjection → H.264 → RTP con FEC) y canal de control mínimo | Escrita; falta probarla en una tablet real |
-| 3 | Audio (Opus) | Pendiente |
+| 3 | Audio (Opus, estéreo) | Escrita; falta probarla en una tablet real |
 | 4 | Control remoto (Shizuku / ADB; root opcional) | Pendiente |
 | 5 | Estabilidad | Pendiente |
 
-**Todavía no hay sonido ni control remoto:** Moonlight muestra la pantalla de la tablet, pero no puede manejarla.
+**Todavía no hay control remoto:** Moonlight muestra la pantalla de la tablet y reproduce su sonido, pero no puede
+manejarla. Las apps que prohíben la captura de audio salen en silencio.
 
 ## Probar
 
@@ -63,6 +64,7 @@ GPL-3.0 (ver [LICENSE](LICENSE)). El emparejamiento y las rutas HTTP están adap
 [moonlight-host-android](https://github.com/rasulnurmamedow/moonlight-host-android) © Rasul Nurmamedow (GPL-3.0),
 que a su vez sigue a [Sunshine](https://github.com/LizardByte/Sunshine). Las pruebas usan
 [moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c). El canal de control usa
-[ENet](https://github.com/cgutman/enet) (licencia MIT).
+[ENet](https://github.com/cgutman/enet) (licencia MIT), y el audio [libopus](https://opus-codec.org) (BSD),
+que se descarga al compilar.
 
 Proyecto independiente, sin relación con NVIDIA, Moonlight ni Sunshine.

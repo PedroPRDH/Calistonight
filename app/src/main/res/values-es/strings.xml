@@ -19,7 +19,7 @@
     <string name="paired_none">Todavía ninguno.</string>
     <string name="unpair_all">Olvidar todos los equipos</string>
     <string name="need_local_network">Permití el acceso a la red local para que otros equipos puedan conectarse.</string>
-    <string name="phase_note">El video es nuevo y todavía no hay sonido ni control remoto.</string>
+    <string name="phase_note">Ya funcionan imagen y sonido; todavía no hay control remoto.</string>
     <string name="capture_ready">La captura de pantalla está permitida. Abrí “Desktop” en Moonlight.</string>
     <string name="capture_needed">Sin captura de pantalla los equipos se emparejan, pero no hay transmisión.</string>
     <string name="capture_allow">Permitir captura de pantalla</string>
@@ -40,4 +40,5 @@
     <string name="update_retry">Reintentar</string>
     <string name="update_failed">No se pudo actualizar: %1$s</string>
     <string name="update_check">Buscar actualizaciones</string>
+    <string name="audio_missing">Sin el permiso de “grabar audio” la transmisión no tiene sonido. El micrófono no se usa.</string>
 </resources>
