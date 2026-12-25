@@ -84,7 +84,8 @@ internal class Announcement(
             val packetSize = number("x-nv-video[0].packetSize")
             val format = number("x-nv-vqos[0].bitStreamFormat", 0)
             if (width !in 128..4096 || height !in 128..4096 || fps !in 1..240) return null
-            if (bitrate <= 0 || packetSize !in 200..1500 || format != 0) return null
+            val codec = VideoCodec.entries.getOrNull(format) // 0 is H.264, 1 is HEVC
+            if (bitrate <= 0 || packetSize !in 200..1500 || codec == null) return null
 
             val channels = number("x-nv-audio.surround.numChannels", 2)
             val audioLayout = AudioLayout.ALL.find { it.channels == channels } ?: return null
@@ -93,7 +94,7 @@ internal class Announcement(
             val encryption = number("x-ss-general.encryptionEnabled", 0)
 
             return Announcement(
-                VideoConfig(width, height, fps, bitrate),
+                VideoConfig(width, height, fps, bitrate, codec),
                 packetSize,
                 number("x-nv-vqos[0].fec.minRequiredFecPackets", 0).coerceIn(0, 16),
                 encryption,

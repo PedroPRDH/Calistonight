@@ -7,7 +7,8 @@ Equipo de prueba: Xiaomi Pad 8 (3200×2136, 3:2; Snapdragon 8s Gen 4; HyperOS 3)
 - Entrada: el cliente oficial envía los 12 tipos de evento y el host los lee intactos. Los descriptores HID y
   el formato de `/dev/uhid` se comprobaron en PC (hid-tools y `linux/uhid.h`).
 
-- El video funciona en la Xiaomi Pad 8 (confirmado por el usuario, 24/12/2026).
+- El video funciona en la Xiaomi Pad 8 (confirmado por el usuario, 24/12/2026), y el sonido (25/12/2026).
+- HEVC en PC: el cliente oficial lo negocia y recibe los cuadros sintéticos byte por byte.
 - Audio con el cliente oficial: estéreo, cifrado con 4 % de pérdida y 5.1; se comprueban los tonos decodificados.
 
 - Fase 1 en la tablet: empareja, lista «Desktop» y abre la sesión (24/12/2026, antes del video).
@@ -25,7 +26,7 @@ Equipo de prueba: Xiaomi Pad 8 (3200×2136, 3:2; Snapdragon 8s Gen 4; HyperOS 3)
 - Cada modo de imagen por separado, y girando la tablet.
 - La fase 5 en la tablet: la notificación de captura detenida, «No restringir» en HyperOS, el cambio de red
   y el informe de diagnóstico.
-- La captura de audio en la tablet (Fase 3) y que siga sonando con el volumen bajo.
+- HEVC en la tablet: el codificador real y cómo se ve en el receptor.
 - Cuánto tarda cada cuadro, fluidez a 60 FPS y consumo.
 
 ## Actualizador
@@ -40,6 +41,6 @@ instala con PackageInstaller. Sin probar en un equipo real.
 
 ## Limitaciones conocidas
 
-- Solo H.264. Sin vibración ni sensores del mando. Lápiz tratado como un toque. Sin control de bitrate adaptativo.
+- H.264 y HEVC de 8 bits (sin AV1 ni HDR). Sin vibración ni sensores del mando. Lápiz tratado como un toque. Sin control de bitrate adaptativo.
 - En el modo predeterminado, la imagen 3:2 de la tablet lleva barras negras en una transmisión 16:9.
 - Sin los secretos de firma, el APK de CI usa una clave distinta en cada compilación y no se actualiza encima.

@@ -184,6 +184,13 @@ static void writeU32(uint32_t value) {
     fwrite(bytes, 1, sizeof(bytes), frameFile);
 }
 
+static atomic_int videoFormat;
+
+static int videoSetup(int format, int width, int height, int redrawRate, void* context, int drFlags) {
+    atomic_store(&videoFormat, format);
+    return 0;
+}
+
 static int submitDecodeUnit(PDECODE_UNIT unit) {
     PLENTRY entry;
 
@@ -329,7 +336,15 @@ static bool stream(const Host* host, int frameCount, const char* audioMode) {
     server.serverInfoAppVersion = "7.1.431.-1";
     server.serverInfoGfeVersion = "3.23.0.74";
     server.rtspSessionUrl = sessionUrl;
-    server.serverCodecModeSupport = SCM_H264;
+    // As the real client does, take what the host says it can encode.
+    body = getHttps(host, host->client, "/serverinfo?" APP_ID_QUERY);
+    start = body != NULL ? strstr(body, "<ServerCodecModeSupport>") : NULL;
+    server.serverCodecModeSupport = start != NULL ? atoi(start + strlen("<ServerCodecModeSupport>")) : 0;
+    free(body);
+    if (server.serverCodecModeSupport == 0) {
+        fprintf(stderr, "the host does not say which codecs it has\n");
+        return false;
+    }
 
     LiInitializeStreamConfiguration(&config);
     config.width = 1280;
@@ -339,7 +354,8 @@ static bool stream(const Host* host, int frameCount, const char* audioMode) {
     config.packetSize = 1024;
     config.streamingRemotely = STREAM_CFG_LOCAL;
     config.audioConfiguration = surround ? AUDIO_CONFIGURATION_51_SURROUND : AUDIO_CONFIGURATION_STEREO;
-    config.supportedVideoFormats = VIDEO_FORMAT_H264;
+    bool hevc = strcmp(audioMode, "hevc") == 0;
+    config.supportedVideoFormats = hevc ? VIDEO_FORMAT_H264 | VIDEO_FORMAT_H265 : VIDEO_FORMAT_H264;
     config.encryptionFlags = strcmp(audioMode, "encrypted") == 0 ? ENCFLG_AUDIO : ENCFLG_NONE;
     memcpy(config.remoteInputAesKey, key, sizeof(key));
     config.remoteInputAesIv[0] = 0x12;
@@ -353,6 +369,7 @@ static bool stream(const Host* host, int frameCount, const char* audioMode) {
     LiSetLoggingCallback(logMessage);
 
     LiInitializeVideoCallbacks(&decoder);
+    decoder.setup = videoSetup;
     decoder.submitDecodeUnit = submitDecodeUnit;
     decoder.capabilities = CAPABILITY_DIRECT_SUBMIT;
 
@@ -367,7 +384,10 @@ static bool stream(const Host* host, int frameCount, const char* audioMode) {
         return false;
     }
 
-    if (!waitFor(&receivedFrames, frameCount / 2, 20)) {
+    if (atomic_load(&videoFormat) != (hevc ? VIDEO_FORMAT_H265 : VIDEO_FORMAT_H264)) {
+        fprintf(stderr, "negotiated the wrong codec: 0x%x\n", atomic_load(&videoFormat));
+    }
+    else if (!waitFor(&receivedFrames, frameCount / 2, 20)) {
         fprintf(stderr, "only %d frames arrived\n", atomic_load(&receivedFrames));
     }
     else {
@@ -399,6 +419,7 @@ static bool stream(const Host* host, int frameCount, const char* audioMode) {
     LiStopConnection();
     printf("  received %d frames, %d of them key frames\n",
            atomic_load(&receivedFrames), atomic_load(&receivedKeyFrames));
+    printf("  video codec: %s\n", atomic_load(&videoFormat) == VIDEO_FORMAT_H265 ? "HEVC" : "H.264");
     printf("  audio packets: %d decoded, %d concealed as lost, %d errors\n",
            atomic_load(&audioDecoded), atomic_load(&audioLost), atomic_load(&audioErrors));
     // A couple of packets can be in flight when the stream stops.

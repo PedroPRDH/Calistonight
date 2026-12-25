@@ -13,6 +13,8 @@ data class VideoSettings(
     val maxFps: Int = 0,
     val maxMbps: Int = 0,
     val picture: PictureMode = PictureMode.FIT,
+    /** Clients may use HEVC, which looks better at the same bitrate. */
+    val hevc: Boolean = true,
 ) {
     fun save(context: Context) {
         preferences(context).edit()
@@ -20,6 +22,7 @@ data class VideoSettings(
             .putInt(FPS, maxFps)
             .putInt(MBPS, maxMbps)
             .putString(PICTURE, picture.name)
+            .putBoolean(HEVC, hevc)
             .apply()
     }
 
@@ -28,10 +31,11 @@ data class VideoSettings(
         private const val FPS = "maxFps"
         private const val MBPS = "maxMbps"
         private const val PICTURE = "picture"
+        private const val HEVC = "hevc"
 
         fun load(context: Context): VideoSettings = preferences(context).let {
             val picture = PictureMode.entries.find { mode -> mode.name == it.getString(PICTURE, null) }
-            VideoSettings(it.getInt(HEIGHT, 0), it.getInt(FPS, 0), it.getInt(MBPS, 0), picture ?: PictureMode.FIT)
+            VideoSettings(it.getInt(HEIGHT, 0), it.getInt(FPS, 0), it.getInt(MBPS, 0), picture ?: PictureMode.FIT, it.getBoolean(HEVC, true))
         }
 
         private fun preferences(context: Context) =

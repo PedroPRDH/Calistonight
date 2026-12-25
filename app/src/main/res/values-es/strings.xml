@@ -70,4 +70,6 @@
     <string name="battery_xiaomi">En HyperOS poné además el ahorro de batería de Calistonight en «Sin restricciones», en la información de la app.</string>
     <string name="diagnostics_share">Compartir informe de diagnóstico</string>
     <string name="diagnostics_note">Si algo falla, mandalo. Incluye nombres de equipos e IP locales, ninguna clave.</string>
+    <string name="codec">Códec</string>
+    <string name="codec_h264_only">Solo H.264</string>
 </resources>

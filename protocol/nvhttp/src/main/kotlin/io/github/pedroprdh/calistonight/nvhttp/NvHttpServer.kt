@@ -141,10 +141,10 @@ class NvHttpServer(
             "uniqueid" to identity.uniqueId,
             "HttpsPort" to httpsPort,
             "ExternalPort" to httpPort,
-            "MaxLumaPixelsHEVC" to 0,
+            "MaxLumaPixelsHEVC" to if (launcher.offersHevc) MAX_LUMA_PIXELS_HEVC else 0,
             "mac" to "00:00:00:00:00:00",
             "LocalIP" to localIp,
-            "ServerCodecModeSupport" to 1, // H.264 only for now
+            "ServerCodecModeSupport" to if (launcher.offersHevc) CODEC_H264 or CODEC_HEVC else CODEC_H264,
             "PairStatus" to if (paired) 1 else 0,
             "currentgame" to if (launcher.isStreaming) 1 else 0, // the ID in /applist
             "state" to if (launcher.isStreaming) "SUNSHINE_SERVER_BUSY" else "SUNSHINE_SERVER_FREE",
@@ -175,5 +175,11 @@ class NvHttpServer(
         override fun checkServerTrusted(chain: Array<out X509Certificate>?, authType: String?) =
             throw UnsupportedOperationException("Server side only")
         override fun getAcceptedIssuers(): Array<X509Certificate> = emptyArray()
+    }
+
+    private companion object {
+        const val CODEC_H264 = 0x0001
+        const val CODEC_HEVC = 0x0100
+        const val MAX_LUMA_PIXELS_HEVC = 1_869_449_984 // what Sunshine reports
     }
 }

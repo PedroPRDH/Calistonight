@@ -3,6 +3,7 @@ package io.github.pedroprdh.calistonight.devhost
 
 import io.github.pedroprdh.calistonight.stream.EncodedFrame
 import io.github.pedroprdh.calistonight.stream.FrameSink
+import io.github.pedroprdh.calistonight.stream.VideoCodec
 import io.github.pedroprdh.calistonight.stream.VideoConfig
 import io.github.pedroprdh.calistonight.stream.VideoSource
 import java.io.DataOutputStream
@@ -12,7 +13,7 @@ import kotlin.concurrent.thread
 import kotlin.random.Random
 
 /**
- * Frames that are shaped like H.264 (start codes and NAL types) but hold random bytes, in sizes
+ * Frames that are shaped like H.264 or HEVC (start codes and NAL types) but hold random bytes, in sizes
  * from one packet to several FEC blocks. Enough to test the transport; not decodable.
  */
 class SyntheticVideo(record: File?) : VideoSource {
@@ -23,10 +24,14 @@ class SyntheticVideo(record: File?) : VideoSource {
 
     @Volatile private var running = false
     @Volatile private var keyFrameWanted = true
+    private var hevc = false
 
     override fun unavailableReason(): String? = null
 
+    override fun offersHevc(): Boolean = true
+
     override fun start(config: VideoConfig, sink: FrameSink) {
+        hevc = config.codec == VideoCodec.HEVC
         running = true
         keyFrameWanted = true
         worker = thread(name = "synthetic-video") {
@@ -64,8 +69,13 @@ class SyntheticVideo(record: File?) : VideoSource {
         // No zero bytes in the body, so it cannot contain a start code. The number makes it unique.
         val body = ByteArray(size) { (1 + random.nextInt(255)).toByte() }
         "%08d".format(number).toByteArray().copyInto(body)
-        val data = START_CODE + byteArrayOf(if (key) 0x65 else 0x41) + body
-        val config = if (key) SPS_AND_PPS else null
+        val picture = when {
+            !hevc -> byteArrayOf(if (key) 0x65 else 0x41)
+            key -> byteArrayOf(0x26, 0x01) // IDR_W_RADL
+            else -> byteArrayOf(0x02, 0x01) // TRAIL_R
+        }
+        val data = START_CODE + picture + body
+        val config = if (!key) null else if (hevc) VPS_SPS_AND_PPS else SPS_AND_PPS
         record?.apply {
             writeInt((config?.size ?: 0) + data.size)
             config?.let { write(it) }
@@ -79,5 +89,7 @@ class SyntheticVideo(record: File?) : VideoSource {
         val START_CODE = byteArrayOf(0, 0, 0, 1)
         val SPS_AND_PPS = START_CODE + byteArrayOf(0x67, 0x42, 0x1f, 0x5a, 0x71) +
             START_CODE + byteArrayOf(0x68, 0x31, 0x3c, 0x2d)
+        val VPS_SPS_AND_PPS = START_CODE + byteArrayOf(0x40, 0x01, 0x5a, 0x71) +
+            START_CODE + byteArrayOf(0x42, 0x01, 0x1f, 0x3b) + START_CODE + byteArrayOf(0x44, 0x01, 0x3c, 0x2d)
     }
 }
