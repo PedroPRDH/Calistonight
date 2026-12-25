@@ -21,8 +21,9 @@ include(
     ":service",
     ":discovery",
     ":media",
+    ":remote",
     ":core:crypto",
     ":protocol:pairing",
-    ":protocol:nvhttp", ":protocol:stream", ":native",
+    ":protocol:nvhttp", ":protocol:stream", ":protocol:input", ":native",
     ":tools:devhost",
 )

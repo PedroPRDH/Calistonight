@@ -3,6 +3,8 @@
 // Nurmamedow, GPL-3.0.
 package io.github.pedroprdh.calistonight.stream
 
+import io.github.pedroprdh.calistonight.input.InputParser
+import io.github.pedroprdh.calistonight.input.InputSink
 import io.github.pedroprdh.calistonight.nvhttp.LaunchException
 import io.github.pedroprdh.calistonight.nvhttp.LaunchHandler
 import io.github.pedroprdh.calistonight.nvhttp.LaunchRequest
@@ -37,13 +39,15 @@ data class StreamPorts(
 /**
  * The streaming side of the host: RTSP handshake, encrypted control channel and video packets,
  * for one client at a time. Sockets stay open from [start] to [close]; a session exists from
- * /launch until the client leaves. Input is not implemented yet.
+ * /launch until the client leaves.
  *
  * Only the address that launched can talk to the session.
  */
 class StreamServer(
     private val video: VideoSource,
     private val audio: AudioSource = AudioSource.None,
+    /** Called on the control thread. */
+    private val input: InputSink = InputSink.None,
     private val ports: StreamPorts = StreamPorts(),
     private val log: (String) -> Unit = {},
     /** Gets the client while a session exists, null afterwards. Any thread. */
@@ -66,6 +70,7 @@ class StreamServer(
         var audioStarted = false // guarded by lock
         var encoder: OpusEncoder? = null // media thread only
         var controlPeer = 0L // control thread only
+        var inputStarted = false // control thread only
     }
 
     private val lock = Any()
@@ -148,6 +153,8 @@ class StreamServer(
             ending.encoder = null
         }
         controlTasks.add { enet ->
+            if (ending.inputStarted) deliverInput { input.endSession() }
+            ending.inputStarted = false
             val peer = ending.controlPeer
             if (peer != 0L) {
                 if (notifyClient) enet.send(peer, ending.crypto.encrypt(terminationMessage()))
@@ -197,7 +204,7 @@ class StreamServer(
         var body = ""
         when (request.method) {
             "OPTIONS" -> Unit
-            "DESCRIBE" -> body = "a=x-ss-general.featureFlags:0\r\n" +
+            "DESCRIBE" -> body = "a=x-ss-general.featureFlags:$PEN_TOUCH_EVENTS\r\n" +
                 "a=x-ss-general.encryptionSupported:${ENCRYPT_CONTROL or ENCRYPT_AUDIO}\r\n" +
                 "a=x-ss-general.encryptionRequested:$ENCRYPT_CONTROL\r\n" +
                 AudioLayout.ALL.joinToString("") { "a=fmtp:97 surround-params=${it.surroundParams}\r\n" }
@@ -462,6 +469,9 @@ class StreamServer(
         }
         current.controlPeer = enet.peer
         log("control channel connected")
+        val video = current.announcement?.video ?: return
+        current.inputStarted = true
+        deliverInput { input.startSession(video.width, video.height) }
     }
 
     private fun receiveControl(current: Session, buffer: ByteArray, length: Int) {
@@ -473,7 +483,21 @@ class StreamServer(
         when (ByteBuffer.wrap(message).order(ByteOrder.LITTLE_ENDIAN).getShort(0).toInt()) {
             REQUEST_IDR, INVALIDATE_REFERENCES -> video.requestKeyFrame()
             TERMINATION -> end(current, "the client quit", notifyClient = false)
-            // Pings, start messages, statistics and input (Phase 4) need no answer.
+            INPUT_DATA -> {
+                if (!current.inputStarted || message.size <= 4) return
+                val event = InputParser.parse(message, 4, message.size - 4) ?: return
+                deliverInput { input.onEvent(event) }
+            }
+            // Pings, start messages and statistics need no answer.
+        }
+    }
+
+    /** A failure to control the host must not take the stream down. */
+    private fun deliverInput(action: () -> Unit) {
+        try {
+            action()
+        } catch (e: RuntimeException) {
+            log("input failed: $e")
         }
     }
 
@@ -488,12 +512,14 @@ class StreamServer(
 
     private companion object {
         const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        const val PEN_TOUCH_EVENTS = 0x01
         const val ENCRYPT_CONTROL = 0x01
         const val ENCRYPT_AUDIO = 0x04
         const val SAMPLES_PER_MS = 48
         const val SESSION_ID_FLAG = 0x02
         const val REQUEST_IDR = 0x0302
         const val INVALIDATE_REFERENCES = 0x0301
+        const val INPUT_DATA = 0x0206
         const val TERMINATION = 0x0109
         const val GRACEFUL_TERMINATION = 0x80030023.toInt()
         const val PACKETS_PER_BURST = 64

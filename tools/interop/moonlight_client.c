@@ -267,6 +267,30 @@ static bool waitFor(atomic_int* value, int target, int seconds) {
     return atomic_load(value) >= target;
 }
 
+/* One of each kind of input; check_input.py knows what the host should have read. */
+static void sendInput(void) {
+    LiSendMouseMoveEvent(5, -3);
+    usleep(20000);
+    LiSendMousePositionEvent(100, 200, 1280, 720);
+    usleep(20000);
+    LiSendMouseButtonEvent(BUTTON_ACTION_PRESS, BUTTON_RIGHT);
+    LiSendMouseButtonEvent(BUTTON_ACTION_RELEASE, BUTTON_RIGHT);
+    LiSendScrollEvent(1);
+    usleep(20000);
+    LiSendHScrollEvent(-1);
+    usleep(20000);
+    LiSendKeyboardEvent((short)(0x8000 | 0x41), KEY_ACTION_DOWN, MODIFIER_SHIFT);
+    LiSendKeyboardEvent((short)(0x8000 | 0x41), KEY_ACTION_UP, 0);
+    usleep(20000);
+    LiSendUtf8TextEvent("hola", 4);
+    usleep(20000);
+    LiSendTouchEvent(LI_TOUCH_EVENT_DOWN, 7, 0.25f, 0.5f, 1.0f, 0, 0, LI_ROT_UNKNOWN);
+    LiSendTouchEvent(LI_TOUCH_EVENT_UP, 7, 0.25f, 0.5f, 0.0f, 0, 0, LI_ROT_UNKNOWN);
+    usleep(20000);
+    LiSendMultiControllerEvent(0, 1, A_FLAG | UP_FLAG, 255, 10, 32767, -32768, 100, -100);
+    usleep(300000);
+}
+
 static bool stream(const Host* host, int frameCount, const char* audioMode) {
     static const unsigned char key[16] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16 };
     static char sessionUrl[256];
@@ -359,7 +383,7 @@ static bool stream(const Host* host, int frameCount, const char* audioMode) {
         else if (atomic_load(&terminated)) {
             fprintf(stderr, "the stream ended early: %d\n", atomic_load(&terminationError));
         }
-        else if (responseContains(host, host->client, "/cancel?" APP_ID_QUERY, "<cancel>1</cancel>")) {
+        else if (sendInput(), responseContains(host, host->client, "/cancel?" APP_ID_QUERY, "<cancel>1</cancel>")) {
             if (!waitFor(&terminated, 1, 10)) {
                 fprintf(stderr, "the host did not tell the client about the cancel\n");
             }

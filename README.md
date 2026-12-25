@@ -12,11 +12,11 @@ Calistonight convierte una tablet Android (10 o superior) en un host compatible 
 | 1 | Descubrimiento en la red, HTTP/HTTPS, emparejamiento por PIN | Funciona en una tablet real |
 | 2 | Video (MediaProjection → H.264 → RTP con FEC) y canal de control mínimo | Escrita; falta probarla en una tablet real |
 | 3 | Audio (Opus, estéreo) | Escrita; falta probarla en una tablet real |
-| 4 | Control remoto (Shizuku / ADB; root opcional) | Pendiente |
+| 4 | Control remoto (mouse, teclado, toques y mando, con Shizuku) | Escrita; falta probarla en una tablet real |
 | 5 | Estabilidad | Pendiente |
 
-**Todavía no hay control remoto:** Moonlight muestra la pantalla de la tablet y reproduce su sonido, pero no puede
-manejarla. Las apps que prohíben la captura de audio salen en silencio.
+Moonlight muestra la pantalla de la tablet, reproduce su sonido y la maneja. Las apps que prohíben la captura
+de audio salen en silencio.
 
 ## Probar
 
@@ -29,6 +29,22 @@ manejarla. Las apps que prohíben la captura de audio salen en silencio.
 
 Android corta la captura cuando se bloquea la tablet; por eso la pantalla queda encendida (atenuada) mientras
 está permitida. En HyperOS/MIUI conviene además poner la batería de Calistonight en «Sin restricciones».
+
+## Control remoto
+
+Android no deja que una app normal simule toques ni teclas. Calistonight usa
+[Shizuku](https://shizuku.rikka.app), que le presta los permisos de `adb` sin root (con root también funciona):
+
+1. Instalá Shizuku y en la tablet activá **Opciones de desarrollador** (tocando 7 veces el número de compilación).
+2. En Opciones de desarrollador activá **Depuración inalámbrica**. En Xiaomi/HyperOS activá además
+   **Depuración USB (ajustes de seguridad)**: sin eso Android bloquea la entrada.
+3. En Shizuku elegí iniciar con depuración inalámbrica: **Emparejar** la primera vez y después **Iniciar**.
+4. En Calistonight, sección *Control remoto*, tocá **Permitir control**.
+
+Shizuku hay que iniciarlo de nuevo cada vez que se reinicia la tablet.
+
+El mouse en modo relativo y los mandos aparecen como dispositivos reales (`/dev/uhid`). Con el mouse en modo
+absoluto («optimizar para escritorio remoto»), el clic izquierdo toca la pantalla y el derecho es «Atrás».
 
 ## Versiones y firma
 
@@ -65,6 +81,7 @@ GPL-3.0 (ver [LICENSE](LICENSE)). El emparejamiento y las rutas HTTP están adap
 que a su vez sigue a [Sunshine](https://github.com/LizardByte/Sunshine). Las pruebas usan
 [moonlight-common-c](https://github.com/moonlight-stream/moonlight-common-c). El canal de control usa
 [ENet](https://github.com/cgutman/enet) (licencia MIT), y el audio [libopus](https://opus-codec.org) (BSD),
-que se descarga al compilar.
+que se descarga al compilar. El control remoto usa la API de [Shizuku](https://github.com/RikkaApps/Shizuku-API)
+(Apache-2.0); crear dispositivos con UHID es la técnica de [scrcpy](https://github.com/Genymobile/scrcpy).
 
 Proyecto independiente, sin relación con NVIDIA, Moonlight ni Sunshine.

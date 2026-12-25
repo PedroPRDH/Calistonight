@@ -15,4 +15,5 @@ kotlin {
 
 dependencies {
     api(project(":protocol:nvhttp"))
+    api(project(":protocol:input"))
 }

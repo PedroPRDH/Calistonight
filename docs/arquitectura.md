@@ -8,6 +8,7 @@ El protocolo vive en módulos sin Android, así se puede probar en una PC.
 app/                 UI Compose: estado, iniciar/detener, PIN, límites de video, equipos emparejados
 service/             Foreground Service (connectedDevice + mediaProjection) y estado que observa la UI
 media/               MediaProjection → H.264 (MediaCodec) y AudioPlaybackCapture
+remote/              Shizuku: inyección de eventos y dispositivos UHID
 discovery/           mDNS _nvstream._tcp con NsdManager
 native/              ENet y libopus (C) con sus puentes JNI
 core/crypto/   JVM   certificados, AES, firmas, clientes emparejados
@@ -15,14 +16,9 @@ protocol/
   pairing/     JVM   /pair y manejo del PIN
   nvhttp/      JVM   servidor HTTP/HTTPS: serverinfo, applist, launch, resume, cancel
   stream/      JVM   RTSP, canal de control, paquetes de video y audio, FEC
+  input/       JVM   paquetes de entrada, mapeo a la pantalla, descriptores HID
 tools/devhost/ JVM   el mismo host en una PC, con video sintético
 tools/interop/ C     empareja y transmite con el código oficial de moonlight-common-c
-```
-
-## Módulos previstos
-
-```
-input/api|shizuku|root/      InputInjector y sus backends (fase 4)
 ```
 
 ## Puertos
@@ -48,6 +44,9 @@ input/api|shizuku|root/      InputInjector y sus backends (fase 4)
 - Video sin cifrar por ahora. El audio se cifra (AES-CBC) si el cliente lo pide.
 - Opus con bitrate constante: la FEC de audio (4+2) exige paquetes del mismo tamaño. Se usa libopus porque
   el codificador de Android no deja elegir cuadros de 5 ms.
+- Entrada: un UserService de Shizuku inyecta toques y teclas; mouse relativo y mandos son dispositivos UHID
+  (así hay puntero visible y los juegos ven un mando). No hace falta un backend root aparte: Shizuku puede
+  arrancar con root.
 - La tablet captura en estéreo; en 5.1/7.1 el sonido va a los parlantes delanteros.
 - La FEC es Reed-Solomon sobre GF(2^8) compatible con nanors, en Kotlin.
 - Un solo cliente a la vez, y solo la IP que hizo `/launch` puede usar la sesión.

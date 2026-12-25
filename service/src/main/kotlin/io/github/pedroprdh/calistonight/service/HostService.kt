@@ -23,6 +23,8 @@ import io.github.pedroprdh.calistonight.media.VideoLimits
 import io.github.pedroprdh.calistonight.nvhttp.HostConfig
 import io.github.pedroprdh.calistonight.nvhttp.NvHttpServer
 import io.github.pedroprdh.calistonight.pairing.PinRequest
+import io.github.pedroprdh.calistonight.remote.RemoteControl
+import io.github.pedroprdh.calistonight.remote.ShizukuLink
 import io.github.pedroprdh.calistonight.stream.StreamServer
 import java.net.Inet4Address
 import java.net.NetworkInterface
@@ -59,6 +61,7 @@ class HostService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        ShizukuLink.init(this)
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL_SERVER, getString(R.string.channel_server), NotificationManager.IMPORTANCE_LOW),
         )
@@ -116,6 +119,7 @@ class HostService : Service() {
             val streaming = StreamServer(
                 screen,
                 ScreenAudioSource(applicationContext, screen::currentProjection) { Log.i(TAG, it) },
+                input = RemoteControl(applicationContext),
                 log = { Log.i(TAG, it) },
                 onSessionChanged = { client ->
                     lifecycle.execute { setStreamingTo(client?.hostAddress) }
