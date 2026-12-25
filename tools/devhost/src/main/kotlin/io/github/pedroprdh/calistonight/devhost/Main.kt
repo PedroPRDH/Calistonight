@@ -3,6 +3,8 @@ package io.github.pedroprdh.calistonight.devhost
 
 import io.github.pedroprdh.calistonight.crypto.IdentityStore
 import io.github.pedroprdh.calistonight.crypto.PairedClients
+import io.github.pedroprdh.calistonight.input.InputSink
+import io.github.pedroprdh.calistonight.input.RemoteEvent
 import io.github.pedroprdh.calistonight.nvhttp.HostConfig
 import io.github.pedroprdh.calistonight.nvhttp.LaunchHandler
 import io.github.pedroprdh.calistonight.nvhttp.NvHttpServer
@@ -16,7 +18,7 @@ import kotlin.concurrent.thread
  * a real Moonlight pairs and connects, plays a tone, but cannot show a picture.
  *
  * Options: --data DIR  --name NAME  --pin 1234 (answer automatically)  --http-port N  --https-port N
- * --record FILE (frames sent)  --drop-every N (lose every Nth media packet)
+ * --record FILE (frames sent)  --input FILE (input received)  --drop-every N (lose every Nth media packet)
  * Streaming needs the native libraries in java.library.path (tools/interop/run.sh builds them).
  */
 fun main(args: Array<String>) {
@@ -44,6 +46,12 @@ fun main(args: Array<String>) {
     val stream = StreamServer(
         SyntheticVideo(options["--record"]?.let(::File)),
         SyntheticAudio(),
+        input = object : InputSink {
+            val record = options["--input"]?.let(::File)
+            override fun onEvent(event: RemoteEvent) {
+                record?.appendText("$event\n") ?: println(event)
+            }
+        },
         log = ::println,
         datagramFilter = { dropEvery <= 0 || ++datagrams % dropEvery != 0 },
     )

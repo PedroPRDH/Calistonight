@@ -70,7 +70,7 @@ run_case() { # name host-pin client-pin key-type expectation [frames minimum dro
     local log=$case_dir/host.log
     local host_options=() client_options=()
     if [[ $# -ge 8 ]]; then
-        host_options=(--record "$case_dir/sent.bin" --drop-every "$8")
+        host_options=(--record "$case_dir/sent.bin" --drop-every "$8" --input "$case_dir/input.txt")
         client_options=("$6" "$case_dir/received.bin" "$9")
     fi
 
@@ -111,6 +111,7 @@ run_case() { # name host-pin client-pin key-type expectation [frames minimum dro
         local channels=2
         [[ $9 == surround ]] && channels=6
         python3 -I "$root/tools/interop/check_audio.py" "$case_dir/received.bin.pcm" "$channels"
+        python3 -I "$root/tools/interop/check_input.py" "$case_dir/input.txt"
     fi
 }
 

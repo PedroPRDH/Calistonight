@@ -20,7 +20,7 @@
     <string name="paired_none">None yet.</string>
     <string name="unpair_all">Forget all devices</string>
     <string name="need_local_network">Allow access to the local network so other devices can connect.</string>
-    <string name="phase_note">Picture and sound work; remote input is not implemented yet.</string>
+    <string name="phase_note">Picture, sound and remote control. Early version: tell us what fails.</string>
     <string name="capture_ready">Screen capture is allowed. Start “Desktop” in Moonlight.</string>
     <string name="capture_needed">Without screen capture, devices can pair but not stream.</string>
     <string name="capture_allow">Allow screen capture</string>
@@ -42,4 +42,16 @@
     <string name="update_failed">The update failed: %1$s</string>
     <string name="update_check">Check for updates</string>
     <string name="audio_missing">Without the “record audio” permission the stream has no sound. The microphone is not used.</string>
+    <string name="remote_heading">Remote control</string>
+    <string name="remote_not_installed">To control the tablet from Moonlight, install Shizuku (free).</string>
+    <string name="remote_not_running">Open Shizuku and start it with wireless debugging. It has to be started again after restarting the tablet.</string>
+    <string name="remote_no_permission">Shizuku is running. Allow Calistonight to use it.</string>
+    <string name="remote_connecting">Connecting to Shizuku…</string>
+    <string name="remote_ready">Ready: Moonlight can control the tablet.</string>
+    <string name="remote_blocked">Android is blocking the input. On Xiaomi: turn on “USB debugging (Security settings)” in Developer options, then restart Shizuku and this app.</string>
+    <string name="remote_failed">Shizuku could not start the service. Update Shizuku and try again.</string>
+    <string name="remote_get">Get Shizuku</string>
+    <string name="remote_open">Open Shizuku</string>
+    <string name="remote_allow">Allow control</string>
+    <string name="remote_check">Check again</string>
 </resources>

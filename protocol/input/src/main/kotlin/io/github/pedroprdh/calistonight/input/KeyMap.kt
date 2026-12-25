@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.pedroprdh.calistonight.input
+
+/** Windows virtual key codes to Android key codes (`android.view.KeyEvent.KEYCODE_*`). */
+object KeyMap {
+    fun androidKeyCode(virtualKey: Int): Int? = when (virtualKey) {
+        in 0x30..0x39 -> 7 + (virtualKey - 0x30) // 0-9
+        in 0x41..0x5A -> 29 + (virtualKey - 0x41) // A-Z
+        in 0x60..0x69 -> 144 + (virtualKey - 0x60) // numeric keypad
+        in 0x70..0x7B -> 131 + (virtualKey - 0x70) // F1-F12
+        else -> others[virtualKey]
+    }
+
+    private val others = mapOf(
+        0x08 to 67, 0x09 to 61, 0x0D to 66, 0x13 to 121, 0x14 to 115, 0x1B to 111, 0x20 to 62,
+        0x10 to 59, 0xA0 to 59, 0xA1 to 60, 0x11 to 113, 0xA2 to 113, 0xA3 to 114,
+        0x12 to 57, 0xA4 to 57, 0xA5 to 58, 0x5B to 117, 0x5C to 118, 0x5D to 82,
+        0x21 to 92, 0x22 to 93, 0x23 to 123, 0x24 to 122, 0x25 to 21, 0x26 to 19, 0x27 to 22,
+        0x28 to 20, 0x2C to 120, 0x2D to 124, 0x2E to 112,
+        0x6A to 155, 0x6B to 157, 0x6D to 156, 0x6E to 158, 0x6F to 154, 0x90 to 143, 0x91 to 116,
+        0xBA to 74, 0xBB to 70, 0xBC to 55, 0xBD to 69, 0xBE to 56, 0xBF to 76, 0xC0 to 68,
+        0xDB to 71, 0xDC to 73, 0xDD to 72, 0xDE to 75, 0xE2 to 73,
+        0xAD to 164, 0xAE to 25, 0xAF to 24, 0xB0 to 87, 0xB1 to 88, 0xB2 to 86, 0xB3 to 85,
+    )
+}

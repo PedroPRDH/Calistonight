@@ -19,7 +19,7 @@
     <string name="paired_none">Todavía ninguno.</string>
     <string name="unpair_all">Olvidar todos los equipos</string>
     <string name="need_local_network">Permití el acceso a la red local para que otros equipos puedan conectarse.</string>
-    <string name="phase_note">Ya funcionan imagen y sonido; todavía no hay control remoto.</string>
+    <string name="phase_note">Imagen, sonido y control remoto. Versión inicial: avisá lo que falle.</string>
     <string name="capture_ready">La captura de pantalla está permitida. Abrí “Desktop” en Moonlight.</string>
     <string name="capture_needed">Sin captura de pantalla los equipos se emparejan, pero no hay transmisión.</string>
     <string name="capture_allow">Permitir captura de pantalla</string>
@@ -41,4 +41,16 @@
     <string name="update_failed">No se pudo actualizar: %1$s</string>
     <string name="update_check">Buscar actualizaciones</string>
     <string name="audio_missing">Sin el permiso de “grabar audio” la transmisión no tiene sonido. El micrófono no se usa.</string>
+    <string name="remote_heading">Control remoto</string>
+    <string name="remote_not_installed">Para manejar la tablet desde Moonlight, instalá Shizuku (gratis).</string>
+    <string name="remote_not_running">Abrí Shizuku e inicialo con la depuración inalámbrica. Hay que volver a iniciarlo cada vez que reinicies la tablet.</string>
+    <string name="remote_no_permission">Shizuku está funcionando. Permití que Calistonight lo use.</string>
+    <string name="remote_connecting">Conectando con Shizuku…</string>
+    <string name="remote_ready">Listo: Moonlight puede manejar la tablet.</string>
+    <string name="remote_blocked">Android está bloqueando la entrada. En Xiaomi: activá “Depuración USB (ajustes de seguridad)” en Opciones de desarrollador, y reiniciá Shizuku y esta app.</string>
+    <string name="remote_failed">Shizuku no pudo iniciar el servicio. Actualizá Shizuku y probá de nuevo.</string>
+    <string name="remote_get">Descargar Shizuku</string>
+    <string name="remote_open">Abrir Shizuku</string>
+    <string name="remote_allow">Permitir control</string>
+    <string name="remote_check">Volver a comprobar</string>
 </resources>

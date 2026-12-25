@@ -4,9 +4,11 @@ package io.github.pedroprdh.calistonight.app
 import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
+import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -43,6 +45,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import io.github.pedroprdh.calistonight.remote.RemoteState
+import io.github.pedroprdh.calistonight.remote.ShizukuLink
 import io.github.pedroprdh.calistonight.service.Discovery
 import io.github.pedroprdh.calistonight.service.HostRuntime
 import io.github.pedroprdh.calistonight.service.HostState
@@ -98,6 +102,7 @@ fun HostScreen() {
                 Text(stringResource(R.string.need_local_network), color = MaterialTheme.colorScheme.error)
             }
             status.pinPrompt?.let { PinCard(it) }
+            RemoteSection()
             VideoSection()
             PairedSection(status.pairedDevices, onForget = { HostRuntime.unpairAll(context) })
             UpdateSection()
@@ -257,6 +262,61 @@ private fun UpdateSection() {
     if (state !is UpdateState.Checking && state !is UpdateState.Downloading && state !is UpdateState.Confirming) {
         TextButton(onClick = { Updater.check(context) }) { Text(stringResource(R.string.update_check)) }
     }
+}
+
+/** Remote control needs Shizuku: this says what is still missing. */
+@Composable
+private fun RemoteSection() {
+    val context = LocalContext.current
+    var state by remember { mutableStateOf(ShizukuLink.state) }
+    DisposableEffect(context) {
+        ShizukuLink.init(context)
+        val subscription = ShizukuLink.observe { context.mainExecutor.execute { state = ShizukuLink.state } }
+        ShizukuLink.refresh()
+        onDispose { subscription.close() }
+    }
+
+    Text(stringResource(R.string.remote_heading), style = MaterialTheme.typography.titleMedium)
+    Text(
+        stringResource(
+            when (state) {
+                RemoteState.NOT_INSTALLED -> R.string.remote_not_installed
+                RemoteState.NOT_RUNNING -> R.string.remote_not_running
+                RemoteState.NO_PERMISSION -> R.string.remote_no_permission
+                RemoteState.CONNECTING -> R.string.remote_connecting
+                RemoteState.READY -> R.string.remote_ready
+                RemoteState.BLOCKED -> R.string.remote_blocked
+                RemoteState.FAILED -> R.string.remote_failed
+            },
+        ),
+    )
+    when (state) {
+        RemoteState.NOT_INSTALLED -> Button(onClick = { open(context, SHIZUKU_DOWNLOAD) }) {
+            Text(stringResource(R.string.remote_get))
+        }
+        RemoteState.NOT_RUNNING -> Button(onClick = { openShizuku(context) }) {
+            Text(stringResource(R.string.remote_open))
+        }
+        RemoteState.NO_PERMISSION -> Button(onClick = { ShizukuLink.requestPermission() }) {
+            Text(stringResource(R.string.remote_allow))
+        }
+        RemoteState.CONNECTING, RemoteState.READY -> Unit
+        RemoteState.BLOCKED, RemoteState.FAILED -> Unit
+    }
+    if (state != RemoteState.READY) {
+        TextButton(onClick = { ShizukuLink.refresh() }) { Text(stringResource(R.string.remote_check)) }
+    }
+}
+
+private const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"
+
+private fun open(context: Context, url: String) {
+    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+}
+
+private fun openShizuku(context: Context) {
+    val launch = context.packageManager.getLaunchIntentForPackage(ShizukuLink.PACKAGE)
+    if (launch != null) context.startActivity(launch) else open(context, SHIZUKU_DOWNLOAD)
 }
 
 @Composable
