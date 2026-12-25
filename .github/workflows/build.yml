@@ -2,9 +2,10 @@ name: screenshots
 
 on:
   push:
+    branches: [interfaz-capturas]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   screenshots:
@@ -18,7 +19,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Draw the previews
         run: ./gradlew :app:updateDebugScreenshotTest
-      - uses: actions/upload-artifact@v7
-        with:
-          name: screenshots
-          path: app/src/**/reference/**/*.png
+      - name: Keep the pictures in this temporary branch
+        run: |
+          mkdir -p shots
+          find app/src -path '*reference*' -name '*.png' -exec cp {} shots/ \;
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add shots
+          git commit -m "Screenshots"
+          git push origin HEAD:interfaz-capturas
