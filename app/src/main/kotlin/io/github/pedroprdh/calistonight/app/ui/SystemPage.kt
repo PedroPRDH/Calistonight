@@ -20,6 +20,7 @@ import io.github.pedroprdh.calistonight.remote.RemoteState
 fun SystemPage(model: UiModel, actions: UiActions) {
     Page(
         title = stringResource(R.string.nav_system),
+        action = { ThemeButton(model, actions) },
         first = {
             Section(title = stringResource(R.string.remote_heading)) {
                 Text(stringResource(model.remote.description()))

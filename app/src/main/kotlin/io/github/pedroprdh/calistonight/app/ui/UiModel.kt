@@ -7,6 +7,9 @@ import io.github.pedroprdh.calistonight.remote.RemoteState
 import io.github.pedroprdh.calistonight.service.HostStatus
 import io.github.pedroprdh.calistonight.service.VideoSettings
 
+/** Light or dark, or whatever the device is set to. */
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
 /** Everything the screen shows. */
 data class UiModel(
     val status: HostStatus = HostStatus(),
@@ -20,6 +23,7 @@ data class UiModel(
     val localNetworkDenied: Boolean = false,
     /** Long side over short side of this device's screen. */
     val screenAspect: Float = 1.5f,
+    val theme: ThemeMode = ThemeMode.SYSTEM,
 )
 
 /** Everything the user can do on it. */
@@ -39,4 +43,5 @@ class UiActions(
     val shareReport: () -> Unit = {},
     val checkUpdate: () -> Unit = {},
     val install: (Release) -> Unit = {},
+    val changeTheme: (ThemeMode) -> Unit = {},
 )

@@ -49,8 +49,9 @@ import io.github.pedroprdh.calistonight.service.HostState
 fun HomePage(model: UiModel, actions: UiActions) {
     Page(
         title = "Calistonight",
+        action = { ThemeButton(model, actions) },
         first = {
-            if (model.update.isNews()) Section(color = MaterialTheme.colorScheme.secondaryContainer) {
+            if (model.update.isNews()) Section(color = MaterialTheme.colorScheme.tertiaryContainer) {
                 UpdateStatus(model.update, actions)
             }
             StatusCard(model, actions)
