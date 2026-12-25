@@ -15,12 +15,16 @@ Equipo de prueba: Xiaomi Pad 8 (3200×2136, 3:2; Snapdragon 8s Gen 4; HyperOS 3)
 - `tools/interop/run.sh`: el código oficial del cliente empareja, lanza, negocia por RTSP, conecta el control,
   recibe cuadros sintéticos byte por byte (también con 4 % de paquetes perdidos) y recibe el fin de sesión.
   Con 33 % de pérdida falla, como se espera con 20 % de FEC.
+- Reconexión: si el cliente desaparece a mitad del stream (se mata el proceso), otro puede conectarse enseguida.
+
+- El usuario probó los modos de imagen el 25/12/2026: a primera vista funcionan; quedó en revisarlos mejor.
 
 ## Sin verificar
 
 - Todo `remote/` en un equipo real: Shizuku, inyección, UHID en HyperOS.
-- Los modos de imagen en la tablet: el dibujo con OpenGL de Estirar y Ampliar (`FrameScaler`) y el
-  `wm size` de Adaptar la tablet.
+- Cada modo de imagen por separado, y girando la tablet.
+- La fase 5 en la tablet: la notificación de captura detenida, «No restringir» en HyperOS, el cambio de red
+  y el informe de diagnóstico.
 - La captura de audio en la tablet (Fase 3) y que siga sonando con el volumen bajo.
 - Cuánto tarda cada cuadro, fluidez a 60 FPS y consumo.
 
@@ -32,7 +36,7 @@ instala con PackageInstaller. Sin probar en un equipo real.
 ## Sigue
 
 1. Probar los modos de imagen (también girando la tablet) y el control en la tablet: toques, mouse relativo y absoluto, teclado (con ñ y acentos), mando.
-2. Fase 5: estabilidad.
+2. Con informes de diagnóstico reales, ajustar lo que falle: latencia, fluidez, temperatura.
 
 ## Limitaciones conocidas
 

@@ -63,4 +63,11 @@
     <string name="picture_crop_note">Ocupa todo sin deformar. Se recortan los bordes que no entran.</string>
     <string name="picture_resize_note">Mientras transmite, la tablet toma la forma que pide Moonlight: sin barras, recortes ni deformación. Usala en horizontal; en la propia tablet vas a ver barras mientras tanto. Necesita Shizuku.</string>
     <string name="picture_needs_shizuku">Shizuku no está conectado: hasta entonces la transmisión lleva barras.</string>
+    <string name="stability_heading">Segundo plano</string>
+    <string name="battery_ok">Android no va a restringir la app para ahorrar batería.</string>
+    <string name="battery_restricted">Para ahorrar batería, Android puede cerrar el servidor o volverlo lento.</string>
+    <string name="battery_allow">No restringir</string>
+    <string name="battery_xiaomi">En HyperOS poné además el ahorro de batería de Calistonight en «Sin restricciones», en la información de la app.</string>
+    <string name="diagnostics_share">Compartir informe de diagnóstico</string>
+    <string name="diagnostics_note">Si algo falla, mandalo. Incluye nombres de equipos e IP locales, ninguna clave.</string>
 </resources>

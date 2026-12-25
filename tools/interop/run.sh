@@ -115,10 +115,53 @@ run_case() { # name host-pin client-pin key-type expectation [frames minimum dro
     fi
 }
 
+# A client that vanishes mid-stream, as when its Wi-Fi drops, must not stop the next one.
+reconnect_case() {
+    echo "== reconnection after a client vanishes"
+    local case_dir=$work/case-reconnect
+    mkdir "$case_dir"
+    local log=$case_dir/host.log
+
+    # shellcheck disable=SC2086
+    $devhost --data "$case_dir/data" --pin 9753 --http-port 0 --https-port 0 >"$log" 2>&1 &
+    host_pid=$!
+    local ready=""
+    for _ in $(seq 1 300); do
+        ready=$(grep -m1 '^READY ' "$log" || true)
+        [[ -n $ready ]] && break
+        sleep 0.1
+    done
+    local http=${ready#*http=}
+    http=${http%% *}
+    local https=${ready##*https=}
+
+    "$work/moonlight_client" "$http" "$https" 9753 rsa ok 100000 "$case_dir/first.bin" stereo >/dev/null 2>&1 &
+    local first=$!
+    for _ in $(seq 1 300); do
+        grep -q '^video started' "$log" && break
+        sleep 0.1
+    done
+    sleep 1
+    kill -9 "$first"
+    wait "$first" 2>/dev/null || true
+
+    if ! timeout 90 "$work/moonlight_client" "$http" "$https" 9753 rsa ok 240 "$case_dir/second.bin" stereo \
+        || [[ $(grep -c '^video started' "$log") -lt 2 ]]; then
+        echo "-- host log --"
+        cat "$log"
+        exit 1
+    fi
+
+    kill "$host_pid"
+    wait "$host_pid" 2>/dev/null || true
+    host_pid=""
+}
+
 run_case "RSA client, correct PIN" 4271 4271 rsa ok
 run_case "EC client, correct PIN" 0931 0931 ec ok
 run_case "RSA client, wrong PIN" 1111 2222 rsa wrong-pin
 run_case "streaming" 1357 1357 rsa ok 240 200 0 stereo
 run_case "streaming with 4% packet loss, encrypted audio" 2468 2468 rsa ok 240 200 25 encrypted
 run_case "streaming with 5.1 audio" 1122 1122 rsa ok 240 200 0 surround
+reconnect_case
 echo "interop: all cases passed"

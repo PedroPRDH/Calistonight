@@ -9,6 +9,11 @@ import android.app.Service
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.projection.MediaProjectionManager
+import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
@@ -40,6 +45,17 @@ class HostService : Service() {
     private var advertiser: MdnsAdvertiser? = null
     private var screenLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
+    private var watchingSystem = false
+
+    private val thermalListener = PowerManager.OnThermalStatusChangedListener { status ->
+        Diagnostics.log("thermal status: $status")
+    }
+
+    // The addresses on screen must follow the network the tablet is on.
+    private val networkListener = object : ConnectivityManager.NetworkCallback() {
+        override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) = refreshAddresses()
+        override fun onLost(network: Network) = refreshAddresses()
+    }
 
     // Only touched on the main thread: decides the foreground service types.
     private var capturing = false
@@ -57,7 +73,7 @@ class HostService : Service() {
                 override fun restore() = ScreenShape.restore(applicationContext)
             },
             onFailure = { lifecycle.execute { stream?.cancel() } },
-            log = { Log.i(TAG, it) },
+            log = Diagnostics::log,
         )
     }
 
@@ -67,12 +83,16 @@ class HostService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Diagnostics.install(this)
         ShizukuLink.init(this)
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL_SERVER, getString(R.string.channel_server), NotificationManager.IMPORTANCE_LOW),
         )
         notifications.createNotificationChannel(
             NotificationChannel(CHANNEL_PAIRING, getString(R.string.channel_pairing), NotificationManager.IMPORTANCE_HIGH),
+        )
+        notifications.createNotificationChannel(
+            NotificationChannel(CHANNEL_CAPTURE, getString(R.string.channel_capture), NotificationManager.IMPORTANCE_HIGH),
         )
     }
 
@@ -90,9 +110,14 @@ class HostService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        val restarted = intent == null
         lifecycle.execute {
             startHost()
             if (consent != null) startCapture(resultCode, consent)
+            if (restarted) {
+                Diagnostics.log("restarted by the system, without screen capture")
+                showCaptureNotification()
+            }
         }
         return START_STICKY
     }
@@ -124,9 +149,9 @@ class HostService : Service() {
             HostRuntime.pins.onChange = ::showPinRequest
             val streaming = StreamServer(
                 screen,
-                ScreenAudioSource(applicationContext, screen::currentProjection) { Log.i(TAG, it) },
+                ScreenAudioSource(applicationContext, screen::currentProjection, Diagnostics::log),
                 input = RemoteControl(applicationContext) { VideoSettings.load(applicationContext).picture },
-                log = { Log.i(TAG, it) },
+                log = Diagnostics::log,
                 onSessionChanged = { client ->
                     lifecycle.execute { setStreamingTo(client?.hostAddress) }
                 },
@@ -139,11 +164,15 @@ class HostService : Service() {
                 HostRuntime.pins,
                 HostConfig(hostName = name),
                 streaming,
-            ) { Log.i(TAG, it) }
+            ) { message ->
+                // Moonlight asks for the server info every few seconds.
+                if ("/serverinfo" in message) Log.i(TAG, message) else Diagnostics.log(message)
+            }
             started.start()
             server = started
             HostRuntime.update { it.copy(state = HostState.RUNNING, hostName = name, addresses = localAddresses()) }
             HostRuntime.refreshPairedDevices(this)
+            watchSystem()
             advertiser = MdnsAdvertiser(this).also { mdns ->
                 mdns.start(name, started.httpPort) { registered, errorCode ->
                     if (registered == null) Log.w(TAG, "mDNS registration failed: $errorCode")
@@ -158,8 +187,36 @@ class HostService : Service() {
         }
     }
 
+    private fun watchSystem() {
+        getSystemService(PowerManager::class.java).addThermalStatusListener(lifecycle, thermalListener)
+        val local = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+            .build()
+        getSystemService(ConnectivityManager::class.java).registerNetworkCallback(local, networkListener)
+        watchingSystem = true
+    }
+
+    private fun unwatchSystem() {
+        if (!watchingSystem) return
+        watchingSystem = false
+        getSystemService(PowerManager::class.java).removeThermalStatusListener(thermalListener)
+        getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkListener)
+    }
+
+    private fun refreshAddresses() {
+        lifecycle.execute {
+            if (server == null) return@execute
+            val addresses = localAddresses()
+            if (addresses == HostRuntime.status.addresses) return@execute
+            Diagnostics.log("addresses: ${addresses.joinToString()}")
+            HostRuntime.update { it.copy(addresses = addresses) }
+        }
+    }
+
     private fun failToStart(e: Throwable) {
         Log.e(TAG, "cannot start the host", e)
+        Diagnostics.log("cannot start the host: $e")
         HostRuntime.update { it.copy(state = HostState.FAILED, error = e.message ?: e.javaClass.simpleName) }
         stopSelf()
     }
@@ -172,19 +229,24 @@ class HostService : Service() {
             screen.attach(projection) { lifecycle.execute(::captureLost) }
         } catch (e: RuntimeException) {
             Log.e(TAG, "cannot capture the screen", e)
+            Diagnostics.log("cannot capture the screen: $e")
             captureLost()
             return
         }
         keepScreenOn()
+        notifications.cancel(NOTIFICATION_CAPTURE)
+        Diagnostics.log("screen capture allowed")
         HostRuntime.update { it.copy(captureAllowed = true) }
     }
 
     /** The system ends the capture when the screen locks or the user stops it. */
     private fun captureLost() {
+        Diagnostics.log("screen capture lost")
         stream?.cancel()
         screenLock?.release()
         screenLock = null
         HostRuntime.update { it.copy(captureAllowed = false) }
+        showCaptureNotification()
         mainExecutor.execute {
             if (!capturing) return@execute
             capturing = false
@@ -227,7 +289,17 @@ class HostService : Service() {
         HostRuntime.update { it.copy(streamingTo = client) }
     }
 
+    /** Only the app can ask for the capture again, so bring the user to it. */
+    private fun showCaptureNotification() {
+        if (server == null) return
+        notifications.notify(
+            NOTIFICATION_CAPTURE,
+            notification(CHANNEL_CAPTURE, getString(R.string.capture_lost_title), getString(R.string.capture_lost_text)),
+        )
+    }
+
     private fun stopHost() {
+        unwatchSystem()
         advertiser?.stop()
         advertiser = null
         server?.close()
@@ -241,6 +313,7 @@ class HostService : Service() {
         wifiLock = null
         HostRuntime.pins.onChange = {}
         notifications.cancel(NOTIFICATION_PIN)
+        notifications.cancel(NOTIFICATION_CAPTURE)
         HostRuntime.update {
             // A failed start keeps its error on screen.
             if (it.state == HostState.FAILED) it else HostStatus(pairedDevices = it.pairedDevices)
@@ -271,6 +344,7 @@ class HostService : Service() {
             .setContentText(text)
         packageManager.getLaunchIntentForPackage(packageName)?.let { launch ->
             builder.setContentIntent(PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE))
+            builder.setAutoCancel(channel == CHANNEL_CAPTURE)
         }
         return builder.build()
     }
@@ -287,8 +361,10 @@ class HostService : Service() {
         private const val TAG = "Calistonight"
         private const val CHANNEL_SERVER = "server"
         private const val CHANNEL_PAIRING = "pairing"
+        private const val CHANNEL_CAPTURE = "capture"
         private const val NOTIFICATION_SERVER = 1
         private const val NOTIFICATION_PIN = 2
+        private const val NOTIFICATION_CAPTURE = 3
 
         // Shared by all instances, so a quick stop/start cannot overlap and fight for the ports.
         private val lifecycle = Executors.newSingleThreadExecutor { Thread(it, "host-lifecycle") }

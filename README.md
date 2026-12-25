@@ -10,10 +10,10 @@ Calistonight convierte una tablet Android (10 o superior) en un host compatible 
 | Fase | Qué incluye | Estado |
 | --- | --- | --- |
 | 1 | Descubrimiento en la red, HTTP/HTTPS, emparejamiento por PIN | Funciona en una tablet real |
-| 2 | Video (MediaProjection → H.264 → RTP con FEC) y canal de control mínimo | Escrita; falta probarla en una tablet real |
+| 2 | Video (MediaProjection → H.264 → RTP con FEC) y canal de control mínimo | Funciona en una tablet real |
 | 3 | Audio (Opus, estéreo) | Escrita; falta probarla en una tablet real |
 | 4 | Control remoto (mouse, teclado, toques y mando, con Shizuku) | Escrita; falta probarla en una tablet real |
-| 5 | Estabilidad | Pendiente |
+| 5 | Estabilidad: reconexión, aviso de captura detenida, segundo plano, diagnóstico | Escrita; falta probarla en una tablet real |
 
 Moonlight muestra la pantalla de la tablet, reproduce su sonido y la maneja. Las apps que prohíben la captura
 de audio salen en silencio.
@@ -29,6 +29,13 @@ de audio salen en silencio.
 
 Android corta la captura cuando se bloquea la tablet; por eso la pantalla queda encendida (atenuada) mientras
 está permitida. En HyperOS/MIUI conviene además poner la batería de Calistonight en «Sin restricciones».
+
+## Si algo falla
+
+- Si la captura se detiene (al bloquear la tablet, por ejemplo), una notificación lleva a permitirla de nuevo.
+- En la sección *Segundo plano*, tocá **No restringir** para que Android no cierre el servidor.
+- **Compartir informe de diagnóstico** reúne los últimos eventos, el último cierre inesperado y cómo venía la
+  transmisión (FPS y kbit/s). Incluye nombres de equipos e IP locales; nada sale de la tablet si no lo compartís.
 
 ## Imagen y barras negras
 

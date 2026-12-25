@@ -2,6 +2,7 @@
 package io.github.pedroprdh.calistonight.app
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
@@ -10,6 +11,8 @@ import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -48,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import io.github.pedroprdh.calistonight.input.PictureMode
 import io.github.pedroprdh.calistonight.remote.RemoteState
 import io.github.pedroprdh.calistonight.remote.ShizukuLink
+import io.github.pedroprdh.calistonight.service.Diagnostics
 import io.github.pedroprdh.calistonight.service.Discovery
 import io.github.pedroprdh.calistonight.service.HostRuntime
 import io.github.pedroprdh.calistonight.service.HostState
@@ -106,6 +110,7 @@ fun HostScreen() {
             RemoteSection()
             VideoSection()
             PairedSection(status.pairedDevices, onForget = { HostRuntime.unpairAll(context) })
+            StabilitySection()
             UpdateSection()
             Text(stringResource(R.string.phase_note), style = MaterialTheme.typography.bodySmall)
         }
@@ -174,6 +179,48 @@ private fun ServerSection(
     Button(onClick = if (active) onStop else onStart) {
         Text(stringResource(if (active) R.string.stop else R.string.start))
     }
+}
+
+/** Keeping the host alive, and telling what went wrong. */
+@Composable
+@SuppressLint("BatteryLife") // A server the user starts has to keep running; this is not on the Play Store.
+private fun StabilitySection() {
+    val context = LocalContext.current
+    fun unrestricted() =
+        context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+    var exempt by remember { mutableStateOf(unrestricted()) }
+    val battery = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        exempt = unrestricted()
+    }
+
+    Text(stringResource(R.string.stability_heading), style = MaterialTheme.typography.titleMedium)
+    if (exempt) {
+        Text(stringResource(R.string.battery_ok))
+    } else {
+        Text(stringResource(R.string.battery_restricted))
+        Button(
+            onClick = {
+                battery.launch(
+                    Intent(
+                        Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                        Uri.parse("package:${context.packageName}"),
+                    ),
+                )
+            },
+        ) { Text(stringResource(R.string.battery_allow)) }
+    }
+    if (Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true)) {
+        Text(stringResource(R.string.battery_xiaomi), style = MaterialTheme.typography.bodySmall)
+    }
+    TextButton(
+        onClick = {
+            val send = Intent(Intent.ACTION_SEND)
+                .setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, Diagnostics.report(context))
+            context.startActivity(Intent.createChooser(send, null))
+        },
+    ) { Text(stringResource(R.string.diagnostics_share)) }
+    Text(stringResource(R.string.diagnostics_note), style = MaterialTheme.typography.bodySmall)
 }
 
 /** Ceilings for the next stream; the client chooses its settings below them. */
