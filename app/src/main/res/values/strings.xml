@@ -92,4 +92,8 @@
     <string name="max_bitrate_mbps">Maximum bitrate (Mbps)</string>
     <string name="updates_heading">Updates</string>
     <string name="diagnostics_heading">Diagnostics</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">Same as the device</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
 </resources>

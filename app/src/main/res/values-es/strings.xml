@@ -91,4 +91,8 @@
     <string name="max_bitrate_mbps">Bitrate máximo (Mbps)</string>
     <string name="updates_heading">Actualizaciones</string>
     <string name="diagnostics_heading">Diagnóstico</string>
+    <string name="theme">Tema</string>
+    <string name="theme_system">Como el equipo</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
 </resources>

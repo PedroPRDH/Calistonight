@@ -27,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import io.github.pedroprdh.calistonight.app.ui.HostUi
+import io.github.pedroprdh.calistonight.app.ui.ThemeMode
 import io.github.pedroprdh.calistonight.app.ui.UiActions
 import io.github.pedroprdh.calistonight.app.ui.UiModel
 import io.github.pedroprdh.calistonight.remote.RemoteState
@@ -42,7 +43,7 @@ import io.github.pedroprdh.calistonight.service.VideoSettings
  */
 @Composable
 @SuppressLint("BatteryLife") // A server the user starts has to keep running; this is not on the Play Store.
-fun HostScreen(resumes: Int) {
+fun HostScreen(resumes: Int, theme: ThemeMode, onTheme: (ThemeMode) -> Unit) {
     val context = LocalContext.current
     val status = rememberHostStatus(context)
     val remote = rememberRemoteState()
@@ -90,6 +91,7 @@ fun HostScreen(resumes: Int) {
         xiaomi = Build.MANUFACTURER.equals("Xiaomi", ignoreCase = true),
         localNetworkDenied = localNetworkDenied,
         screenAspect = remember { screenAspect(context) },
+        theme = theme,
     )
     val actions = UiActions(
         start = {
@@ -125,6 +127,7 @@ fun HostScreen(resumes: Int) {
         },
         checkUpdate = { Updater.check(context) },
         install = { Updater.install(context, it) },
+        changeTheme = onTheme,
     )
     HostUi(model, actions)
 }

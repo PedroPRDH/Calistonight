@@ -40,6 +40,7 @@ import io.github.pedroprdh.calistonight.remote.RemoteState
 fun PicturePage(model: UiModel, actions: UiActions) {
     Page(
         title = stringResource(R.string.nav_picture),
+        action = { ThemeButton(model, actions) },
         first = { ShapeCard(model, actions) },
         second = { LimitsCard(model, actions) },
     )
