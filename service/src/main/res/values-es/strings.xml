@@ -6,7 +6,7 @@
     <string name="server_text">Los equipos con Moonlight de tu red pueden conectarse.</string>
     <string name="pin_title">Pedido de emparejamiento</string>
     <string name="pin_text">Tocá para escribir el PIN que muestra %1$s</string>
-    <string name="capture_missing">Permití la captura de pantalla en Calistonight, en la tablet, y probá de nuevo.</string>
+    <string name="capture_missing">Permití la captura de pantalla en Calistonight, en el equipo que transmite, y probá de nuevo.</string>
     <string name="channel_capture">Captura detenida</string>
     <string name="capture_lost_title">Se detuvo la captura de pantalla</string>
     <string name="capture_lost_text">Tocá para abrir Calistonight y volver a permitirla.</string>

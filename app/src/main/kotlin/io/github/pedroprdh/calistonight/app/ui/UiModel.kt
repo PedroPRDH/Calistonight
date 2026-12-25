@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.pedroprdh.calistonight.app.ui
+
+import io.github.pedroprdh.calistonight.app.Release
+import io.github.pedroprdh.calistonight.app.UpdateState
+import io.github.pedroprdh.calistonight.remote.RemoteState
+import io.github.pedroprdh.calistonight.service.HostStatus
+import io.github.pedroprdh.calistonight.service.VideoSettings
+
+/** Everything the screen shows. */
+data class UiModel(
+    val status: HostStatus = HostStatus(),
+    val settings: VideoSettings = VideoSettings(),
+    val remote: RemoteState = RemoteState.NOT_INSTALLED,
+    val update: UpdateState = UpdateState.Idle,
+    val version: String = "",
+    val audioAllowed: Boolean = true,
+    val batteryExempt: Boolean = true,
+    val xiaomi: Boolean = false,
+    val localNetworkDenied: Boolean = false,
+    /** Long side over short side of this device's screen. */
+    val screenAspect: Float = 1.5f,
+)
+
+/** Everything the user can do on it. */
+class UiActions(
+    val start: () -> Unit = {},
+    val stop: () -> Unit = {},
+    val allowCapture: () -> Unit = {},
+    val submitPin: (String) -> Unit = {},
+    val cancelPairing: () -> Unit = {},
+    val unpairAll: () -> Unit = {},
+    val changeSettings: (VideoSettings) -> Unit = {},
+    val getShizuku: () -> Unit = {},
+    val openShizuku: () -> Unit = {},
+    val allowControl: () -> Unit = {},
+    val checkShizuku: () -> Unit = {},
+    val allowBackground: () -> Unit = {},
+    val shareReport: () -> Unit = {},
+    val checkUpdate: () -> Unit = {},
+    val install: (Release) -> Unit = {},
+)

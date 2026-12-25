@@ -20,8 +20,13 @@ Equipo de prueba: Xiaomi Pad 8 (3200×2136, 3:2; Snapdragon 8s Gen 4; HyperOS 3)
 
 - El usuario probó los modos de imagen el 25/12/2026: a primera vista funcionan; quedó en revisarlos mejor.
 
+- La interfaz (`app/.../ui/`) se dibuja a partir de un `UiModel` sin dependencias del sistema. Se revisó el
+  25/12/2026 con capturas de tablet y teléfono hechas con Compose Preview Screenshot Testing en una rama
+  temporal de CI; ese andamiaje no quedó en `main`.
+
 ## Sin verificar
 
+- La interfaz nueva en un equipo real (tablet y teléfono).
 - Todo `remote/` en un equipo real: Shizuku, inyección, UHID en HyperOS.
 - Cada modo de imagen por separado, y girando la tablet.
 - La fase 5 en la tablet: la notificación de captura detenida, «No restringir» en HyperOS, el cambio de red
