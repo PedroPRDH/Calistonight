@@ -6,7 +6,7 @@
     <string name="server_text">Moonlight devices on your network can connect.</string>
     <string name="pin_title">Pairing request</string>
     <string name="pin_text">Tap to type the PIN shown by %1$s</string>
-    <string name="capture_missing">Allow screen capture in Calistonight on the tablet, then try again.</string>
+    <string name="capture_missing">Allow screen capture in Calistonight on the host device, then try again.</string>
     <string name="channel_capture">Screen capture stopped</string>
     <string name="capture_lost_title">Screen capture stopped</string>
     <string name="capture_lost_text">Tap to open Calistonight and allow it again.</string>
