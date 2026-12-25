@@ -93,3 +93,8 @@ fun PhoneSystem() = Shown(ready.copy(batteryExempt = false), Tab.SYSTEM)
 @Preview(name = "phone-pin", device = PHONE, locale = "es", uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun PhonePin() = Shown(ready.copy(status = ready.status.copy(pinPrompt = PinPrompt("PC-Living", "192.168.1.20"))))
+
+@PreviewTest
+@Preview(name = "phone-landscape", device = "spec:width=851dp,height=393dp,dpi=320", locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun PhoneLandscape() = Shown(ready.copy(screenAspect = 2.22f, update = UpdateState.UpToDate))
