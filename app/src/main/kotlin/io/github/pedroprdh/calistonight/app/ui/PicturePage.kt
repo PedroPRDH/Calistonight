@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -99,8 +100,9 @@ private fun ShapeOption(mode: PictureMode, selected: Boolean, aspect: Float, nar
 /** A 16:9 picture holding this device's screen, with a circle on it, as each mode shows it. */
 @Composable
 private fun Drawing(mode: PictureMode, aspect: Float, modifier: Modifier) {
-    val screen = MaterialTheme.colorScheme.primary
-    val mark = MaterialTheme.colorScheme.secondary
+    // The same in both themes: it is a picture of a screen, not part of the interface.
+    val screen = Color(0xFF7986E8)
+    val mark = Color(0xFFFFCA45)
     Canvas(modifier) {
         drawRoundRect(Color.Black, cornerRadius = CornerRadius(6.dp.toPx()))
         val border = 3.dp.toPx()
@@ -171,6 +173,7 @@ private fun <T> Choice(title: String, values: List<T>, selected: T, label: (T) -
                     onClick = { onSelect(value) },
                     shape = SegmentedButtonDefaults.itemShape(index, values.size),
                     icon = {}, // five options leave no room for a tick
+                    contentPadding = PaddingValues(horizontal = 2.dp),
                     label = { Text(label(value), maxLines = 1) },
                 )
             }

@@ -49,7 +49,7 @@
     <string name="remote_open">Open Shizuku</string>
     <string name="remote_allow">Allow control</string>
     <string name="remote_check">Check again</string>
-    <string name="picture_heading">Picture</string>
+    <string name="picture_heading">Filling the screen</string>
     <string name="picture_fit">With bars</string>
     <string name="picture_stretch">Stretch</string>
     <string name="picture_crop">Zoom</string>
@@ -57,7 +57,7 @@
     <string name="picture_fit_note">The whole screen as it is. If its shape differs from the stream, there are black bars.</string>
     <string name="picture_stretch_note">Fills everything. The image looks somewhat deformed.</string>
     <string name="picture_crop_note">Fills everything without deforming. The edges that do not fit are cut off.</string>
-    <string name="picture_resize_note">While streaming, the screen itself takes the shape Moonlight asks for: no bars, cuts or deformation. Use it horizontally; on the device itself you will see bars meanwhile. Needs Shizuku.</string>
+    <string name="picture_resize_note">While streaming, the screen takes the shape of the video (you will see bars on this device). Use it horizontally. Needs Shizuku.</string>
     <string name="picture_needs_shizuku">Shizuku is not connected: until it is, the stream has bars.</string>
     <string name="stability_heading">Background</string>
     <string name="battery_ok">Android will not restrict the app to save battery.</string>
@@ -88,7 +88,7 @@
     <string name="step_background">Keep running in the background</string>
     <string name="unpair_confirm">Forget all devices? They will have to pair again.</string>
     <string name="unpair_confirm_yes">Forget</string>
-    <string name="picture_intro">Moonlight usually asks for 16:9 video and many screens have another shape. Choose how to fill it: the drawings show your screen.</string>
+    <string name="picture_intro">Moonlight usually asks for 16:9 video and many screens have another shape. The drawings show your screen.</string>
     <string name="max_bitrate_mbps">Maximum bitrate (Mbps)</string>
     <string name="updates_heading">Updates</string>
     <string name="diagnostics_heading">Diagnostics</string>
