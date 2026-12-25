@@ -48,7 +48,7 @@
     <string name="remote_open">Abrir Shizuku</string>
     <string name="remote_allow">Permitir control</string>
     <string name="remote_check">Volver a comprobar</string>
-    <string name="picture_heading">Imagen</string>
+    <string name="picture_heading">Cómo llenar la pantalla</string>
     <string name="picture_fit">Con barras</string>
     <string name="picture_stretch">Estirar</string>
     <string name="picture_crop">Ampliar</string>
@@ -56,7 +56,7 @@
     <string name="picture_fit_note">La pantalla entera, tal cual. Si su forma no coincide con la transmisión, hay barras negras.</string>
     <string name="picture_stretch_note">Ocupa todo. La imagen se ve algo deformada.</string>
     <string name="picture_crop_note">Ocupa todo sin deformar. Se recortan los bordes que no entran.</string>
-    <string name="picture_resize_note">Mientras transmite, la pantalla toma la forma que pide Moonlight: sin barras, recortes ni deformación. Usala en horizontal; en el propio equipo vas a ver barras mientras tanto. Necesita Shizuku.</string>
+    <string name="picture_resize_note">Mientras transmite, la pantalla toma la forma del video (en este equipo vas a ver barras). Usala en horizontal. Necesita Shizuku.</string>
     <string name="picture_needs_shizuku">Shizuku no está conectado: hasta entonces la transmisión lleva barras.</string>
     <string name="stability_heading">Segundo plano</string>
     <string name="battery_ok">Android no va a restringir la app para ahorrar batería.</string>
@@ -87,7 +87,7 @@
     <string name="step_background">Que siga en segundo plano</string>
     <string name="unpair_confirm">¿Olvidar todos los equipos? Tendrán que emparejarse de nuevo.</string>
     <string name="unpair_confirm_yes">Olvidar</string>
-    <string name="picture_intro">Moonlight suele pedir video 16:9 y muchas pantallas tienen otra forma. Elegí cómo llenarlo: los dibujos muestran tu pantalla.</string>
+    <string name="picture_intro">Moonlight suele pedir video 16:9 y muchas pantallas tienen otra forma. Los dibujos muestran tu pantalla.</string>
     <string name="max_bitrate_mbps">Bitrate máximo (Mbps)</string>
     <string name="updates_heading">Actualizaciones</string>
     <string name="diagnostics_heading">Diagnóstico</string>

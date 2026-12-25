@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.pedroprdh.calistonight.app.ui
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,9 +54,12 @@ fun HomePage(model: UiModel, actions: UiActions) {
                 UpdateStatus(model.update, actions)
             }
             StatusCard(model, actions)
+        },
+        // In one column the guide comes right after the status, where a new user looks.
+        second = {
+            SetupCard(model, actions)
             PairedCard(model.status.pairedDevices, actions)
         },
-        second = { SetupCard(model, actions) },
     )
 }
 
@@ -65,6 +71,8 @@ private fun StatusCard(model: UiModel, actions: UiActions) {
     val status = model.status
     val running = status.state == HostState.RUNNING
     val colors = MaterialTheme.colorScheme
+    // A phone on its side has no height to spare for decoration.
+    val short = LocalConfiguration.current.screenHeightDp < 480
     Section(
         color = when {
             status.state == HostState.FAILED -> colors.errorContainer
@@ -77,12 +85,14 @@ private fun StatusCard(model: UiModel, actions: UiActions) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier.size(96.dp).clip(CircleShape).background(colorResource(R.color.launcher_background)),
-                contentAlignment = Alignment.Center,
-            ) {
-                // The launcher drawing keeps a wide margin, as adaptive icons must.
-                Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(150.dp))
+            if (!short) {
+                Box(
+                    modifier = Modifier.size(96.dp).clip(CircleShape).background(colorResource(R.color.launcher_background)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    // The launcher drawing keeps a wide margin, as adaptive icons must.
+                    Image(painterResource(R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(150.dp))
+                }
             }
             Text(
                 when (status.state) {
@@ -130,7 +140,13 @@ private fun StatusCard(model: UiModel, actions: UiActions) {
                 }
             }
             if (running || status.state == HostState.STARTING) {
-                OutlinedButton(onClick = actions.stop, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                val content = if (running) colors.onPrimaryContainer else colors.onSurface
+                OutlinedButton(
+                    onClick = actions.stop,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                    border = BorderStroke(1.dp, content),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = content),
+                ) {
                     Text(stringResource(R.string.stop), style = MaterialTheme.typography.titleMedium)
                 }
             } else {
