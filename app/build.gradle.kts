@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    id("com.android.compose.screenshot") version "0.0.1-alpha16"
 }
 
 // Set by the build workflow. Local builds use the debug key and a fixed version.
@@ -8,6 +9,7 @@ val signingKeystore: String? = System.getenv("SIGNING_KEYSTORE")
 val buildNumber: Int? = System.getenv("BUILD_NUMBER")?.toIntOrNull()
 
 android {
+    experimentalProperties["android.experimental.enableScreenshotTest"] = true
     namespace = "io.github.pedroprdh.calistonight.app"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
@@ -59,4 +61,7 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+    screenshotTestImplementation(platform(libs.compose.bom))
+    screenshotTestImplementation("androidx.compose.ui:ui-tooling")
+    screenshotTestImplementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
 }

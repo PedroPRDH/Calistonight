@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-3.0-only
+package io.github.pedroprdh.calistonight.app
+
+import android.content.res.Configuration.UI_MODE_NIGHT_NO
+import android.content.res.Configuration.UI_MODE_NIGHT_YES
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.tooling.preview.Preview
+import com.android.tools.screenshot.PreviewTest
+import io.github.pedroprdh.calistonight.app.ui.CalistonightTheme
+import io.github.pedroprdh.calistonight.app.ui.HostUi
+import io.github.pedroprdh.calistonight.app.ui.Tab
+import io.github.pedroprdh.calistonight.app.ui.UiActions
+import io.github.pedroprdh.calistonight.app.ui.UiModel
+import io.github.pedroprdh.calistonight.input.PictureMode
+import io.github.pedroprdh.calistonight.remote.RemoteState
+import io.github.pedroprdh.calistonight.service.Discovery
+import io.github.pedroprdh.calistonight.service.HostState
+import io.github.pedroprdh.calistonight.service.HostStatus
+import io.github.pedroprdh.calistonight.service.PinPrompt
+import io.github.pedroprdh.calistonight.service.VideoSettings
+
+private const val TABLET = "spec:width=1280dp,height=853dp,dpi=160"
+private const val TABLET_PORTRAIT = "spec:width=853dp,height=1280dp,dpi=160"
+private const val PHONE = "spec:width=393dp,height=851dp,dpi=320"
+private const val PHONE_SMALL = "spec:width=360dp,height=740dp,dpi=320"
+
+private val stopped = UiModel(version = "0.2.130", batteryExempt = false, xiaomi = true)
+private val ready = UiModel(
+    status = HostStatus(
+        state = HostState.RUNNING,
+        hostName = "Xiaomi Pad 8",
+        addresses = listOf("192.168.1.34"),
+        discovery = Discovery.ANNOUNCED,
+        captureAllowed = true,
+        pairedDevices = listOf("PC-Escritorio", "Pixel 9"),
+    ),
+    remote = RemoteState.NOT_RUNNING,
+    version = "0.2.130",
+    update = UpdateState.Available(Release(131, "0.2.131", "")),
+)
+
+@Composable
+private fun Shown(model: UiModel, tab: Tab = Tab.HOME) {
+    CalistonightTheme { HostUi(model, UiActions(), tab) }
+}
+
+@PreviewTest
+@Preview(name = "tablet-home-stopped", device = TABLET, locale = "es", uiMode = UI_MODE_NIGHT_YES, showSystemUi = false)
+@Composable
+fun TabletStopped() = Shown(stopped)
+
+@PreviewTest
+@Preview(name = "tablet-home-ready", device = TABLET, locale = "es", uiMode = UI_MODE_NIGHT_NO)
+@Composable
+fun TabletReady() = Shown(ready)
+
+@PreviewTest
+@Preview(name = "tablet-picture", device = TABLET, locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun TabletPicture() = Shown(ready.copy(settings = VideoSettings(picture = PictureMode.RESIZE)), Tab.PICTURE)
+
+@PreviewTest
+@Preview(name = "tablet-system", device = TABLET_PORTRAIT, locale = "es", uiMode = UI_MODE_NIGHT_NO)
+@Composable
+fun TabletSystem() = Shown(ready.copy(batteryExempt = false, xiaomi = true), Tab.SYSTEM)
+
+@PreviewTest
+@Preview(name = "phone-home-stopped", device = PHONE, locale = "es", uiMode = UI_MODE_NIGHT_NO)
+@Composable
+fun PhoneStopped() = Shown(stopped)
+
+@PreviewTest
+@Preview(name = "phone-home-ready", device = PHONE, locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun PhoneReady() = Shown(ready.copy(screenAspect = 2.22f))
+
+@PreviewTest
+@Preview(name = "phone-picture", device = PHONE_SMALL, locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun PhonePicture() = Shown(ready.copy(screenAspect = 2.22f), Tab.PICTURE)
+
+@PreviewTest
+@Preview(name = "phone-picture-limits", device = "spec:width=360dp,height=1500dp,dpi=320", locale = "en", fontScale = 1.15f)
+@Composable
+fun PhonePictureTall() = Shown(ready.copy(screenAspect = 2.22f), Tab.PICTURE)
+
+@PreviewTest
+@Preview(name = "phone-system", device = PHONE, locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun PhoneSystem() = Shown(ready.copy(batteryExempt = false), Tab.SYSTEM)
+
+@PreviewTest
+@Preview(name = "phone-pin", device = PHONE, locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun PhonePin() = Shown(ready.copy(status = ready.status.copy(pinPrompt = PinPrompt("PC-Living", "192.168.1.20"))))
