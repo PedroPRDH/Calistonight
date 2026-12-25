@@ -4,6 +4,7 @@
 package io.github.pedroprdh.calistonight.media
 
 import android.content.Context
+import android.graphics.Point
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
@@ -14,7 +15,9 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.Display
 import android.view.Surface
+import io.github.pedroprdh.calistonight.input.PictureMode
 import io.github.pedroprdh.calistonight.stream.EncodedFrame
 import io.github.pedroprdh.calistonight.stream.FrameSink
 import io.github.pedroprdh.calistonight.stream.VideoConfig
@@ -22,7 +25,20 @@ import io.github.pedroprdh.calistonight.stream.VideoSource
 import kotlin.concurrent.thread
 
 /** Ceilings on what a client may ask for. Zero means no ceiling. */
-data class VideoLimits(val maxHeight: Int = 0, val maxFps: Int = 0, val maxBitrateKbps: Int = 0)
+data class VideoLimits(
+    val maxHeight: Int = 0,
+    val maxFps: Int = 0,
+    val maxBitrateKbps: Int = 0,
+    val picture: PictureMode = PictureMode.FIT,
+)
+
+/** Changes the shape of the screen for [PictureMode.RESIZE]. */
+interface ScreenResizer {
+    /** Gives the screen the shape of a [width]×[height] picture. False if it cannot. */
+    fun match(width: Int, height: Int): Boolean
+
+    fun restore()
+}
 
 /**
  * The screen as H.264: a [MediaProjection] mirrored into the input surface of a hardware
@@ -33,6 +49,7 @@ class ScreenVideoSource(
     /** Moonlight shows this when a stream is launched without screen capture. */
     private val unavailableMessage: String,
     private val limits: () -> VideoLimits,
+    private val resizer: ScreenResizer,
     /** The encoder died during a stream. Called on the encoder thread. */
     private val onFailure: () -> Unit,
     private val log: (String) -> Unit,
@@ -41,7 +58,14 @@ class ScreenVideoSource(
         @Volatile var active = true
         var thread: Thread? = null
 
+        /** Stretches or crops between the screen and [surface]. */
+        var scaler: FrameScaler? = null
+
+        /** What the virtual display draws on. */
+        val displayTarget: Surface get() = scaler?.input ?: surface
+
         fun release() {
+            scaler?.close()
             try {
                 codec.stop()
             } catch (e: IllegalStateException) {
@@ -53,6 +77,7 @@ class ScreenVideoSource(
     }
 
     private val dpi = context.resources.displayMetrics.densityDpi
+    private val displays = context.getSystemService(DisplayManager::class.java)
     private val mainHandler = Handler(Looper.getMainLooper())
     private val lock = Any()
     private var projection: MediaProjection? = null // guarded by lock
@@ -62,6 +87,32 @@ class ScreenVideoSource(
     private var encoder: Encoder? = null // guarded by lock
 
     @Volatile private var keyFrameWanted = false
+
+    private var resized = false // only touched by start and stop
+    private var screenSize = Point() // guarded by lock
+
+    // A scaled picture follows the screen when the tablet is turned.
+    private val rotationListener = object : DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) = Unit
+        override fun onDisplayRemoved(displayId: Int) = Unit
+
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId != Display.DEFAULT_DISPLAY) return
+            synchronized(lock) {
+                val scaler = encoder?.scaler ?: return
+                val size = currentScreenSize()
+                if (size == screenSize) return
+                screenSize = size
+                scaler.setSourceSize(size.x, size.y)
+                display?.resize(size.x, size.y, dpi)
+            }
+        }
+    }
+
+    private fun currentScreenSize() = Point().also {
+        @Suppress("DEPRECATION")
+        displays.getDisplay(Display.DEFAULT_DISPLAY).getRealSize(it)
+    }
 
     /** Takes ownership of [granted]. [onLost] runs on the main thread if the system ends it. */
     fun attach(granted: MediaProjection, onLost: () -> Unit) {
@@ -103,34 +154,62 @@ class ScreenVideoSource(
 
     override fun start(config: VideoConfig, sink: FrameSink) {
         stop()
-        val created = createEncoder(config, limits())
+        val settings = limits()
+        if (settings.picture == PictureMode.RESIZE) {
+            resized = resizer.match(config.width, config.height)
+            if (!resized) log("cannot resize the screen; streaming it with bars")
+        }
+        val created = try {
+            createEncoder(config, settings)
+        } catch (e: Exception) {
+            restoreScreen()
+            throw e
+        }
         try {
             synchronized(lock) {
                 val granted = checkNotNull(projection) { "screen capture is not allowed" }
+                var width = created.width
+                var height = created.height
+                if (settings.picture == PictureMode.STRETCH || settings.picture == PictureMode.CROP) {
+                    // The display takes the screen's shape, so nothing adds bars before scaling.
+                    screenSize = currentScreenSize()
+                    created.scaler =
+                        FrameScaler(created.surface, width, height, screenSize.x, screenSize.y, settings.picture)
+                    width = screenSize.x
+                    height = screenSize.y
+                }
                 val current = display
                 if (current == null) {
                     display = granted.createVirtualDisplay(
                         "Calistonight",
-                        created.width,
-                        created.height,
+                        width,
+                        height,
                         dpi,
                         DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
-                        created.surface,
+                        created.displayTarget,
                         null,
                         null,
                     )
                 } else {
-                    current.resize(created.width, created.height, dpi)
-                    current.surface = created.surface
+                    current.resize(width, height, dpi)
+                    current.surface = created.displayTarget
                 }
                 encoder = created
             }
         } catch (e: RuntimeException) {
             created.release()
+            restoreScreen()
             throw e
         }
+        displays.registerDisplayListener(rotationListener, mainHandler)
         keyFrameWanted = true
         created.thread = thread(name = "screen-encoder") { drain(created, sink) }
+    }
+
+    private fun restoreScreen() {
+        if (!resized) return
+        resized = false
+        resizer.restore()
     }
 
     override fun requestKeyFrame() {
@@ -153,9 +232,11 @@ class ScreenVideoSource(
             display?.surface = null
             current
         }
+        displays.unregisterDisplayListener(rotationListener)
         old.active = false
         old.thread?.join(1000)
         old.release()
+        restoreScreen()
     }
 
     private fun createEncoder(config: VideoConfig, limits: VideoLimits): Encoder {
@@ -273,7 +354,8 @@ class ScreenVideoSource(
         synchronized(lock) {
             if (encoder !== source) return
             display?.surface = null
-            display?.surface = source.surface
+            display?.surface = source.displayTarget
+            source.scaler?.redraw()
         }
     }
 

@@ -53,6 +53,7 @@ android {
 dependencies {
     implementation(project(":service"))
     implementation(project(":remote"))
+    implementation(project(":protocol:input"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)
     implementation(libs.compose.foundation)

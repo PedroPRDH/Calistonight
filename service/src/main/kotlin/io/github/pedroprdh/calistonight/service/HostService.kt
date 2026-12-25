@@ -18,12 +18,14 @@ import android.util.Log
 import io.github.pedroprdh.calistonight.crypto.IdentityStore
 import io.github.pedroprdh.calistonight.discovery.MdnsAdvertiser
 import io.github.pedroprdh.calistonight.media.ScreenAudioSource
+import io.github.pedroprdh.calistonight.media.ScreenResizer
 import io.github.pedroprdh.calistonight.media.ScreenVideoSource
 import io.github.pedroprdh.calistonight.media.VideoLimits
 import io.github.pedroprdh.calistonight.nvhttp.HostConfig
 import io.github.pedroprdh.calistonight.nvhttp.NvHttpServer
 import io.github.pedroprdh.calistonight.pairing.PinRequest
 import io.github.pedroprdh.calistonight.remote.RemoteControl
+import io.github.pedroprdh.calistonight.remote.ScreenShape
 import io.github.pedroprdh.calistonight.remote.ShizukuLink
 import io.github.pedroprdh.calistonight.stream.StreamServer
 import java.net.Inet4Address
@@ -48,7 +50,11 @@ class HostService : Service() {
             unavailableMessage = getString(R.string.capture_missing),
             limits = {
                 val settings = VideoSettings.load(applicationContext)
-                VideoLimits(settings.maxHeight, settings.maxFps, settings.maxMbps * 1000)
+                VideoLimits(settings.maxHeight, settings.maxFps, settings.maxMbps * 1000, settings.picture)
+            },
+            resizer = object : ScreenResizer {
+                override fun match(width: Int, height: Int) = ScreenShape.match(applicationContext, width, height)
+                override fun restore() = ScreenShape.restore(applicationContext)
             },
             onFailure = { lifecycle.execute { stream?.cancel() } },
             log = { Log.i(TAG, it) },
@@ -119,7 +125,7 @@ class HostService : Service() {
             val streaming = StreamServer(
                 screen,
                 ScreenAudioSource(applicationContext, screen::currentProjection) { Log.i(TAG, it) },
-                input = RemoteControl(applicationContext),
+                input = RemoteControl(applicationContext) { VideoSettings.load(applicationContext).picture },
                 log = { Log.i(TAG, it) },
                 onSessionChanged = { client ->
                     lifecycle.execute { setStreamingTo(client?.hostAddress) }

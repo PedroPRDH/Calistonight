@@ -30,6 +30,21 @@ de audio salen en silencio.
 Android corta la captura cuando se bloquea la tablet; por eso la pantalla queda encendida (atenuada) mientras
 está permitida. En HyperOS/MIUI conviene además poner la batería de Calistonight en «Sin restricciones».
 
+## Imagen y barras negras
+
+Moonlight suele pedir video 16:9 y muchas tablets no lo son (la Xiaomi Pad 8 es 3:2), así que las barras
+negras van dentro del video. En Calistonight, sección *Imagen*:
+
+| Modo | Qué hace |
+| --- | --- |
+| Con barras | La pantalla entera, tal cual (predeterminado). |
+| Estirar | Ocupa todo, deformando un poco. |
+| Ampliar | Ocupa todo sin deformar, recortando bordes. |
+| Adaptar la tablet | La tablet toma la forma del video mientras transmite (con Shizuku). |
+
+El cambio se aplica al volver a iniciar la transmisión. Si algo deja la tablet con otro tamaño de pantalla,
+abrí Calistonight con Shizuku activo o ejecutá `adb shell wm size reset`.
+
 ## Control remoto
 
 Android no deja que una app normal simule toques ni teclas. Calistonight usa

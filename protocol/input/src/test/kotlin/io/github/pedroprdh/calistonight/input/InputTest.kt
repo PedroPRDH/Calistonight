@@ -18,6 +18,27 @@ class InputTest {
     }
 
     @Test
+    fun mapsStretchedAndCroppedPictures() {
+        val stretched = ScreenMapping(1920, 1080, 3200, 2136, PictureMode.STRETCH)
+        assertEquals(0f, stretched.x(0f), 0.01f)
+        assertEquals(1068f, stretched.y(0.5f), 1f)
+        assertEquals(800f, stretched.x(0.25f), 1f)
+        // Cropped, the width fills the picture and 168 screen rows are lost above and below.
+        val cropped = ScreenMapping(1920, 1080, 3200, 2136, PictureMode.CROP)
+        assertEquals(800f, cropped.x(0.25f), 1f)
+        assertEquals(168f, cropped.y(0f), 1f)
+        assertEquals(1968f, cropped.y(1f), 1f)
+    }
+
+    @Test
+    fun shapesTheScreenLikeThePicture() {
+        assertEquals(3200 to 1800, shapedScreenSize(3200, 2136, 1920, 1080))
+        // A panel that is natural in portrait.
+        assertEquals(1800 to 3200, shapedScreenSize(2136, 3200, 1920, 1080))
+        assertEquals(2848 to 2136, shapedScreenSize(3200, 2136, 1440, 1080))
+    }
+
+    @Test
     fun rejectsTruncatedPackets() {
         assertNull(InputParser.parse(ByteArray(3)))
         assertNull(InputParser.parse(byteArrayOf(0, 0, 0, 100, 7, 0, 0, 0, 0, 1, 0, 1)))

@@ -15,4 +15,7 @@ interface IInputService {
     boolean createDevice(int id, in byte[] uhidCreate) = 4;
     oneway void sendReport(int id, in byte[] uhidInput) = 5;
     void destroyDevice(int id) = 6;
+    // The size is reset if the process of "owner" dies.
+    boolean setDisplaySize(IBinder owner, int width, int height) = 7;
+    boolean resetDisplaySize() = 8;
 }
