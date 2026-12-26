@@ -26,7 +26,7 @@ private const val TABLET_PORTRAIT = "spec:width=853dp,height=1280dp,dpi=160"
 private const val PHONE = "spec:width=393dp,height=851dp,dpi=320"
 private const val PHONE_SMALL = "spec:width=360dp,height=740dp,dpi=320"
 
-private val stopped = UiModel(version = "0.2.130", batteryExempt = false, xiaomi = true)
+private val stopped = UiModel(version = "0.2.135", batteryExempt = false, xiaomi = true)
 private val ready = UiModel(
     status = HostStatus(
         state = HostState.RUNNING,
@@ -37,8 +37,8 @@ private val ready = UiModel(
         pairedDevices = listOf(PairedDevice("a1b2c3d4", "roth"), PairedDevice("9f8e7d6c", "roth")),
     ),
     remote = RemoteState.NOT_RUNNING,
-    version = "0.2.130",
-    update = UpdateState.Available(Release(131, "0.2.131", "")),
+    version = "0.2.135",
+    update = UpdateState.Available(Release(136, "0.2.136", "")),
 )
 
 @Composable
@@ -89,7 +89,7 @@ fun PhonePictureTall() = Shown(ready.copy(screenAspect = 2.22f), Tab.PICTURE)
 @PreviewTest
 @Preview(name = "phone-system", device = PHONE, locale = "es", uiMode = UI_MODE_NIGHT_YES)
 @Composable
-fun PhoneSystem() = Shown(ready.copy(batteryExempt = false), Tab.SYSTEM)
+fun PhoneSystem() = Shown(ready.copy(batteryExempt = false, autoStart = true, canAddTile = true), Tab.SYSTEM)
 
 @PreviewTest
 @Preview(name = "phone-pin", device = PHONE, locale = "es", uiMode = UI_MODE_NIGHT_YES)
