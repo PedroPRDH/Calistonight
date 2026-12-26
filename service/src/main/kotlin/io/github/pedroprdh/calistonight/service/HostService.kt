@@ -48,6 +48,7 @@ class HostService : Service() {
     private var screenLock: PowerManager.WakeLock? = null
     private var wifiLock: WifiManager.WifiLock? = null
     private var watchingSystem = false
+    private var figuresShown = false
 
     private val thermalListener = PowerManager.OnThermalStatusChangedListener { status ->
         Diagnostics.log("thermal status: $status")
@@ -356,7 +357,10 @@ class HostService : Service() {
         )
         HostRuntime.update { it.copy(stream = info) }
         // The figures change every second; the notification only shows them if asked to.
-        if (VideoSettings.load(this).showInfo) updateServerNotification()
+        // Once more after the figures are turned off, to take them out.
+        val show = VideoSettings.load(this).showInfo
+        if (show || figuresShown) updateServerNotification()
+        figuresShown = show
     }
 
     /** Only the app can ask for the capture again, so bring the user to it. */
@@ -382,6 +386,9 @@ class HostService : Service() {
         wifiLock?.release()
         wifiLock = null
         HostRuntime.pins.onChange = {}
+        // An update on its way while the service stopped would leave this one behind. Android
+        // ignores the call if a newer instance already holds it in the foreground.
+        notifications.cancel(NOTIFICATION_SERVER)
         notifications.cancel(NOTIFICATION_PIN)
         notifications.cancel(NOTIFICATION_CAPTURE)
         HostRuntime.update {

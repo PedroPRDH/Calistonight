@@ -33,6 +33,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.pedroprdh.calistonight.app.R
 import io.github.pedroprdh.calistonight.input.PictureMode
@@ -210,7 +211,8 @@ private fun <T> Choice(title: String, values: List<T>, selected: T, label: (T) -
                     shape = SegmentedButtonDefaults.itemShape(index, values.size),
                     icon = {}, // five options leave no room for a tick
                     contentPadding = PaddingValues(horizontal = 2.dp),
-                    label = { Text(label(value), maxLines = 1) },
+                    // Centred even if a large font leaves room for only part of the text.
+                    label = { Text(label(value), maxLines = 1, textAlign = TextAlign.Center) },
                 )
             }
         }

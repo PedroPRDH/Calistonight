@@ -103,14 +103,14 @@
     <string name="stream_reduced">Calidad reducida por la red</string>
     <string name="stream_network">Red</string>
     <string name="stream_no_losses">Sin pérdidas</string>
-    <string name="stream_losses">%1$d cuadros reparados, %2$d perdidos</string>
+    <string name="stream_losses">Reparados: %1$d · perdidos: %2$d</string>
     <string name="stream_encryption">Cifrado del video</string>
     <string name="stream_encrypted">Cifrado</string>
     <string name="stream_plain">Sin cifrar</string>
     <string name="stream_disconnect">Desconectar</string>
     <string name="paired_id">Identificador %1$s</string>
     <string name="unpair_one_confirm">¿Olvidar %1$s (%2$s)? Tendrá que emparejarse de nuevo.</string>
-    <string name="codec_experimental">Auto (experimental)</string>
+    <string name="codec_experimental">Experimental</string>
     <string name="codec_experimental_note">Puede usar HEVC, que en algunos equipos deja la pantalla en negro. Si pasa, volvé a H.264.</string>
     <string name="adaptive_bitrate">Bitrate adaptativo</string>
     <string name="adaptive_bitrate_note">Baja la calidad si la red pierde datos y la recupera después.</string>
