@@ -18,4 +18,7 @@
     <string name="tile_off">Off</string>
     <string name="tile_on">On</string>
     <string name="tile_streaming">Streaming</string>
+    <string name="heat_title">The device is hot</string>
+    <string name="heat_warning">The device is hot. Let it cool down.</string>
+    <string name="heat_lowering">The device is hot: the stream is lowered until it cools down.</string>
 </resources>

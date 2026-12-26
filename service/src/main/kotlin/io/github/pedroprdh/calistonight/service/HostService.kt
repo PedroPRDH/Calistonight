@@ -16,10 +16,13 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.util.Log
+import android.widget.Toast
 import io.github.pedroprdh.calistonight.crypto.IdentityStore
 import io.github.pedroprdh.calistonight.discovery.MdnsAdvertiser
 import io.github.pedroprdh.calistonight.media.ScreenAudioSource
@@ -32,12 +35,15 @@ import io.github.pedroprdh.calistonight.pairing.PinRequest
 import io.github.pedroprdh.calistonight.remote.RemoteControl
 import io.github.pedroprdh.calistonight.remote.ScreenShape
 import io.github.pedroprdh.calistonight.remote.ShizukuLink
+import io.github.pedroprdh.calistonight.stream.Heat
+import io.github.pedroprdh.calistonight.stream.HeatGovernor
 import io.github.pedroprdh.calistonight.stream.StreamServer
 import io.github.pedroprdh.calistonight.stream.StreamStats
 import io.github.pedroprdh.calistonight.stream.VideoCodec
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** Keeps the host reachable while the app is in the background. */
 class HostService : Service() {
@@ -50,8 +56,14 @@ class HostService : Service() {
     private var watchingSystem = false
     private var figuresShown = false
 
+    private var governor = HeatGovernor() // lifecycle thread
+    @Volatile private var heat = Heat.NORMAL
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val recheckHeat = Runnable { lifecycle.execute(::followHeat) }
+
     private val thermalListener = PowerManager.OnThermalStatusChangedListener { status ->
         Diagnostics.log("thermal status: $status")
+        followHeat()
     }
 
     // The addresses on screen must follow the network the tablet is on.
@@ -69,13 +81,16 @@ class HostService : Service() {
             unavailableMessage = getString(R.string.capture_missing),
             limits = {
                 val settings = VideoSettings.load(applicationContext)
+                val applied = if (settings.coolDown) heat else Heat.NORMAL
                 VideoLimits(
                     settings.maxHeight,
-                    settings.maxFps,
+                    // The lower of the two ceilings, where zero is none.
+                    listOf(settings.maxFps, applied.maxFps).filter { it > 0 }.minOrNull() ?: 0,
                     settings.maxMbps * 1000,
                     settings.picture,
                     settings.hevc,
                     settings.adaptiveBitrate,
+                    applied.bitratePercent,
                 )
             },
             resizer = object : ScreenResizer {
@@ -156,11 +171,12 @@ class HostService : Service() {
         val figures = status.stream?.takeIf { VideoSettings.load(this).showInfo }?.let {
             getString(R.string.notification_figures, it.fps, "%.1f".format(it.kbps / 1000.0))
         }
-        val text = when {
+        val usual = when {
             client == null -> getString(R.string.server_text)
             figures == null -> getString(R.string.notification_streaming, client)
             else -> getString(R.string.notification_streaming, client) + " · " + figures
         }
+        val text = if (status.overheated) getString(R.string.heat_title) + " · " + usual else usual
         val builder = builder(CHANNEL_SERVER, getString(R.string.server_title), text)
             .setOnlyAlertOnce(true)
         if (client != null) builder.addAction(action(R.string.action_disconnect, ACTION_DISCONNECT))
@@ -240,7 +256,10 @@ class HostService : Service() {
     }
 
     private fun watchSystem() {
+        governor = HeatGovernor()
+        heat = Heat.NORMAL
         getSystemService(PowerManager::class.java).addThermalStatusListener(lifecycle, thermalListener)
+        followHeat()
         val local = NetworkRequest.Builder()
             .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
             .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
@@ -253,7 +272,29 @@ class HostService : Service() {
         if (!watchingSystem) return
         watchingSystem = false
         getSystemService(PowerManager::class.java).removeThermalStatusListener(thermalListener)
+        mainHandler.removeCallbacks(recheckHeat)
         getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(networkListener)
+    }
+
+    /** On the lifecycle thread. Lowers the stream while the device is hot, and says so. */
+    private fun followHeat() {
+        if (server == null) return
+        val now = System.nanoTime()
+        val changed = governor.update(getSystemService(PowerManager::class.java).currentThermalStatus, now)
+        mainHandler.removeCallbacks(recheckHeat)
+        governor.waitNanos(now)?.let { mainHandler.postDelayed(recheckHeat, TimeUnit.NANOSECONDS.toMillis(it) + 1) }
+        if (!changed) return
+        val before = heat
+        heat = governor.heat
+        Diagnostics.log("heat: $heat")
+        stream?.refreshVideoLimits()
+        HostRuntime.update { it.copy(overheated = heat != Heat.NORMAL) }
+        updateServerNotification()
+        // On the screen, so that it also reaches whoever is watching the stream.
+        if (before == Heat.NORMAL && HostRuntime.status.streamingTo != null) {
+            val warning = if (VideoSettings.load(this).coolDown) R.string.heat_lowering else R.string.heat_warning
+            mainHandler.post { Toast.makeText(applicationContext, warning, Toast.LENGTH_LONG).show() }
+        }
     }
 
     private fun refreshAddresses() {

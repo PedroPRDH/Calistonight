@@ -68,6 +68,11 @@ internal class Announcement(
     val audioLayout: AudioLayout,
     val audioPacketMs: Int,
     val encryptAudio: Boolean,
+    /** 1 from decoders that stall on more; 0 leaves it to the host. */
+    val referenceFrames: Int,
+    /** Non-zero when the client wants the packets marked for priority on the network. */
+    val videoQos: Int,
+    val audioQos: Int,
 ) {
     companion object {
         /** @return null if the client asked for something this host cannot do. */
@@ -103,6 +108,9 @@ internal class Announcement(
                 audioPacketMs,
                 // Clients that opted in say so in either of two places.
                 encryption and 0x04 != 0 || number("x-nv-general.featureFlags", 0) and 0x20 != 0,
+                number("x-nv-video[0].maxNumReferenceFrames", 0),
+                number("x-nv-vqos[0].qosTrafficType", 0),
+                number("x-nv-aqos.qosTrafficType", 0),
             )
         }
     }
