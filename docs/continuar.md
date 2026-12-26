@@ -49,6 +49,9 @@ cámara en la pantalla.
 La app consulta el último release de GitHub (etiqueta `v<versionCode>`, archivo `calistonight.apk`) e
 instala con PackageInstaller.
 
+Cada push a `main` (salvo con `[skip ci]`) publica un release. Su explicación sale de `RELEASE_NOTES.md`, que se
+reescribe para cada versión; si no cambió desde la anterior, el release dice solo que son cambios internos.
+
 ## Capturas de la interfaz
 
 La interfaz (`app/.../ui/`) se dibuja a partir de un `UiModel` sin dependencias del sistema. Para revisarla se
