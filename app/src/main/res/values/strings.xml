@@ -111,7 +111,7 @@
     <string name="stream_disconnect">Disconnect</string>
     <string name="paired_id">ID %1$s</string>
     <string name="unpair_one_confirm">Forget %1$s (%2$s)? It will have to pair again.</string>
-    <string name="codec_experimental">Auto (experimental)</string>
+    <string name="codec_experimental">Experimental</string>
     <string name="codec_experimental_note">May use HEVC, which shows a black picture on some devices. If so, go back to H.264.</string>
     <string name="adaptive_bitrate">Adaptive bitrate</string>
     <string name="adaptive_bitrate_note">Lowers quality while the network loses data, then raises it back.</string>
