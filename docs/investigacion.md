@@ -40,3 +40,20 @@ Otro host de Moonlight para Android (GPL-3.0), revisado en el commit `b7a8ac3`. 
 | `/dev/uinput` como alternativa a `/dev/uhid` | Pendiente, solo si UHID falla en un equipo real. |
 | Apagar el panel mientras transmite; segunda pantalla virtual | Ideas a futuro. |
 | Búfer de audio propio y colas por cliente | No hace falta: hay un solo receptor y el sonido funciona. |
+
+### Segunda revisión: qué queda por aprovechar
+
+| Mejora | Origen | Requiere | Notas |
+| --- | --- | --- | --- |
+| Lista de apps y juegos en Moonlight | nanaoniiiii | Permiso «mostrar sobre otras apps» | Hoy `/applist` solo ofrece Desktop. Falta probar en HyperOS. |
+| Apagar el panel mientras transmite | nanaoniiiii | Shizuku | `SurfaceControl.setDisplayPowerMode`, como scrcpy. |
+| Sin diálogo de captura | nanaoniiiii | Shizuku o `adb` (`appops set io.github.pedroprdh.calistonight PROJECT_MEDIA allow`) | Ellos solo lo aplican en Android 10–13; sin probar en HyperOS 3. Se revierte con `default`. |
+| Aviso y bajada de calidad si el equipo se calienta | nanaoniiiii | Nada | Hoy solo se anota el estado térmico. |
+| Aviso de versión nueva en segundo plano | nanaoniiiii | Nada | Hoy se consulta al abrir la app. |
+| Ignorar un «soltar» con posición disparatada | nanaoniiiii | Shizuku | Revisar al probar el control remoto. |
+| Gestores compatibles con Shizuku (Stellar) | nanaoniiiii | Otra app de terceros | La app solo detecta el paquete oficial de Shizuku; compatibilidad sin probar. |
+| Marcar video y audio para prioridad en Wi-Fi (DSCP) | Sunshine | Nada | Efecto sin medir. |
+| Respetar el espacio de color que pide el cliente | Sunshine | Nada | Hoy no se fija en el codificador. |
+
+No conviene traer: escritorio DeX / segunda pantalla, gestión USB, navegación con mando por accesibilidad, API
+REST ni el motor en un proceso aparte. Varios clientes a la vez solo si hace falta.
