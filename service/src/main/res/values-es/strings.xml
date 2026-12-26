@@ -18,4 +18,7 @@
     <string name="tile_off">Apagado</string>
     <string name="tile_on">Encendido</string>
     <string name="tile_streaming">Transmitiendo</string>
+    <string name="heat_title">El equipo está caliente</string>
+    <string name="heat_warning">El equipo está caliente. Dejalo enfriar.</string>
+    <string name="heat_lowering">El equipo está caliente: la transmisión baja hasta que se enfríe.</string>
 </resources>

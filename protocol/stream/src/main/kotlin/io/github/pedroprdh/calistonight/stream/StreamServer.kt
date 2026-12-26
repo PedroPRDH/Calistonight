@@ -16,6 +16,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
+import java.net.SocketException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.security.SecureRandom
@@ -155,6 +156,9 @@ class StreamServer(
 
     override val offersHevc: Boolean get() = video.offersHevc()
 
+    /** Has the video source take up limits that changed during a stream. Any thread. */
+    fun refreshVideoLimits() = runOnMediaThread { video.applyLimits() }
+
     override fun launch(request: LaunchRequest): Int {
         if (!running) throw LaunchException("The host is stopping")
         video.unavailableReason()?.let { throw LaunchException(it) }
@@ -279,7 +283,14 @@ class StreamServer(
                     if (current.offersVideoEncryption && announcement.encryptionFlags and ENCRYPT_VIDEO != 0) {
                         current.videoEncryption = VideoEncryption(current.key)
                     }
-                    log("client asks for ${announcement.video}, packet size ${announcement.packetSize}")
+                    log(
+                        "client asks for ${announcement.video}, packet size ${announcement.packetSize}, " +
+                            "reference frames ${announcement.referenceFrames}, " +
+                            "priority ${announcement.videoQos}/${announcement.audioQos}",
+                    )
+                    // Set even when not asked for: the last client may have asked.
+                    mark(videoSocket, if (announcement.videoQos != 0) VIDEO_TRAFFIC_CLASS else 0)
+                    mark(audioSocket, if (announcement.audioQos != 0) AUDIO_TRAFFIC_CLASS else 0)
                 }
             }
             "PLAY" -> synchronized(lock) {
@@ -298,6 +309,15 @@ class StreamServer(
             flush()
         }
         // The client reads until the connection closes.
+    }
+
+    /** DSCP marking, which Wi-Fi turns into its video and voice queues. */
+    private fun mark(socket: DatagramSocket?, trafficClass: Int) {
+        try {
+            socket?.trafficClass = trafficClass
+        } catch (e: SocketException) {
+            log("cannot mark the packets for priority: $e")
+        }
     }
 
     private fun describe(current: Session): String {
@@ -684,6 +704,9 @@ class StreamServer(
         const val FRAME_FEC_STATUS = 0x5502
         const val LOSS_REPORT = 21
         const val GRACEFUL_TERMINATION = 0x80030023.toInt()
+        // CS5 and CS6, the values Sunshine uses.
+        const val VIDEO_TRAFFIC_CLASS = 40 shl 2
+        const val AUDIO_TRAFFIC_CLASS = 48 shl 2
         const val PACKETS_PER_BURST = 64
         const val BURST_PAUSE_NANOS = 1_000_000L
         val STATS_NANOS = TimeUnit.SECONDS.toNanos(1)

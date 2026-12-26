@@ -59,6 +59,7 @@ fun HomePage(model: UiModel, actions: UiActions) {
                 UpdateStatus(model.update, actions)
             }
             StatusCard(model, actions)
+            if (model.status.overheated) HeatCard(model.settings.coolDown)
             if (model.status.streamingTo != null) StreamCard(model, actions)
         },
         // In one column the guide comes right after the status, where a new user looks.
@@ -71,6 +72,14 @@ fun HomePage(model: UiModel, actions: UiActions) {
 
 private fun UpdateState.isNews() =
     this is UpdateState.Available || this is UpdateState.Downloading || this is UpdateState.Confirming
+
+@Composable
+private fun HeatCard(lowering: Boolean) {
+    Section(color = MaterialTheme.colorScheme.errorContainer) {
+        Text(stringResource(R.string.heat_card_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(if (lowering) R.string.heat_card_lowered else R.string.heat_card_kept))
+    }
+}
 
 @Composable
 private fun StatusCard(model: UiModel, actions: UiActions) {

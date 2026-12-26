@@ -42,6 +42,8 @@ data class HostStatus(
     /** Address of the client being streamed to. */
     val streamingTo: String? = null,
     val stream: StreamInfo? = null,
+    /** Hot enough that the stream should be lowered. */
+    val overheated: Boolean = false,
 )
 
 /** What the UI sees of the host service. Both live in the same process. */

@@ -37,6 +37,8 @@ data class VideoLimits(
     val allowHevc: Boolean = false,
     /** Lower the bitrate while the network is losing video. */
     val adaptiveBitrate: Boolean = true,
+    /** Of the bitrate that would otherwise be used; below 100 while the device is hot. */
+    val bitratePercent: Int = 100,
 )
 
 /** Changes the shape of the screen for [PictureMode.RESIZE]. */
@@ -66,8 +68,9 @@ class ScreenVideoSource(
         val surface: Surface,
         val width: Int,
         val height: Int,
-        /** What the encoder was configured with. */
+        /** The most it is to use, before the network and the temperature have their say. */
         val bitsPerSecond: Int,
+        val fps: Int,
         val videoCodec: VideoCodec,
     ) {
         @Volatile var active = true
@@ -104,6 +107,9 @@ class ScreenVideoSource(
     @Volatile private var keyFrameWanted = false
 
     private var resized = false // only touched by start and stop
+    private var streaming: Pair<VideoConfig, FrameSink>? = null // likewise
+    private var networkPercent = 100 // guarded by lock
+    private var heatPercent = 100 // guarded by lock
     private var screenSize = Point() // guarded by lock
 
     // A scaled picture follows the screen when the tablet is turned.
@@ -200,16 +206,32 @@ class ScreenVideoSource(
             restoreScreen()
             throw e
         }
+        synchronized(lock) {
+            networkPercent = 100
+            heatPercent = settings.bitratePercent
+        }
+        try {
+            attach(created, settings.picture, sink)
+        } catch (e: RuntimeException) {
+            restoreScreen()
+            throw e
+        }
+        streaming = config to sink
+        displays.registerDisplayListener(rotationListener, mainHandler)
+    }
+
+    /** Points the screen at [created] and starts taking its frames. Releases it on failure. */
+    private fun attach(created: Encoder, picture: PictureMode, sink: FrameSink) {
         try {
             synchronized(lock) {
                 val granted = checkNotNull(projection) { "screen capture is not allowed" }
                 var width = created.width
                 var height = created.height
-                if (settings.picture == PictureMode.STRETCH || settings.picture == PictureMode.CROP) {
+                if (picture == PictureMode.STRETCH || picture == PictureMode.CROP) {
                     // The display takes the screen's shape, so nothing adds bars before scaling.
                     screenSize = currentScreenSize()
                     created.scaler = FrameScaler(
-                        created.surface, width, height, screenSize.x, screenSize.y, settings.picture, currentCutout(), log,
+                        created.surface, width, height, screenSize.x, screenSize.y, picture, currentCutout(), log,
                     )
                     width = screenSize.x
                     height = screenSize.y
@@ -231,15 +253,54 @@ class ScreenVideoSource(
                     current.surface = created.displayTarget
                 }
                 encoder = created
+                applyBitrate(created)
             }
         } catch (e: RuntimeException) {
             created.release()
-            restoreScreen()
             throw e
         }
-        displays.registerDisplayListener(rotationListener, mainHandler)
         keyFrameWanted = true
         created.thread = thread(name = "screen-encoder") { drain(created, sink) }
+    }
+
+    /**
+     * A new bitrate is taken by the running encoder; a new frame rate needs another encoder,
+     * whose first frame is a key frame with the same size, so the client carries on.
+     */
+    override fun applyLimits() {
+        val (config, sink) = streaming ?: return
+        val settings = limits()
+        val current = synchronized(lock) {
+            heatPercent = settings.bitratePercent
+            encoder?.also(::applyBitrate)
+        } ?: return
+        if (frameRate(config, settings) == current.fps) return
+        val created = try {
+            createEncoder(config, settings)
+        } catch (e: Exception) {
+            log("keeping the frame rate, cannot start another encoder: $e")
+            return
+        }
+        detach()
+        try {
+            attach(created, settings.picture, sink)
+        } catch (e: RuntimeException) {
+            log("cannot change the frame rate: $e")
+            onFailure()
+        }
+    }
+
+    /** Takes the screen away from the running encoder and releases it. */
+    private fun detach() {
+        val old = synchronized(lock) {
+            val current = encoder ?: return
+            encoder = null
+            display?.surface = null
+            current
+        }
+        old.active = false
+        old.thread?.join(1000)
+        old.release()
     }
 
     private fun restoreScreen() {
@@ -265,32 +326,34 @@ class ScreenVideoSource(
 
     override fun setBitratePercent(percent: Int) {
         synchronized(lock) {
-            val current = encoder ?: return
-            val bits = (current.bitsPerSecond.toLong() * percent / 100).toInt()
-            try {
-                current.codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bits) })
-            } catch (e: IllegalStateException) {
-                log("cannot change the bitrate: $e")
-            }
+            networkPercent = percent
+            encoder?.let(::applyBitrate)
+        }
+    }
+
+    /** Must hold [lock]. */
+    private fun applyBitrate(target: Encoder) {
+        val bits = (target.bitsPerSecond.toLong() * networkPercent * heatPercent / 10_000).toInt()
+        try {
+            target.codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bits) })
+        } catch (e: IllegalStateException) {
+            log("cannot change the bitrate: $e")
         }
     }
 
     override fun stop() {
-        val old = synchronized(lock) {
-            val current = encoder ?: return
-            encoder = null
-            display?.surface = null
-            current
-        }
+        if (streaming == null) return
+        streaming = null
         displays.unregisterDisplayListener(rotationListener)
-        old.active = false
-        old.thread?.join(1000)
-        old.release()
+        detach()
         restoreScreen()
     }
 
+    private fun frameRate(config: VideoConfig, limits: VideoLimits) =
+        if (limits.maxFps > 0) minOf(config.fps, limits.maxFps) else config.fps
+
     private fun createEncoder(config: VideoConfig, limits: VideoLimits): Encoder {
-        val fps = if (limits.maxFps > 0) minOf(config.fps, limits.maxFps) else config.fps
+        val fps = frameRate(config, limits)
         val bitrate = if (limits.maxBitrateKbps > 0) {
             minOf(config.bitrateKbps, limits.maxBitrateKbps)
         } else {
@@ -314,7 +377,7 @@ class ScreenVideoSource(
                 val surface = codec.createInputSurface()
                 codec.start()
                 log("encoder ${codec.name}: ${width}x$height, $fps fps, $bitrate kbit/s")
-                return Encoder(codec, surface, width, height, bitrate * 1000, config.codec)
+                return Encoder(codec, surface, width, height, bitrate * 1000, fps, config.codec)
             } catch (e: RuntimeException) {
                 codec.release()
                 // Some encoders reject the optional keys; try again without them.
@@ -413,6 +476,10 @@ class ScreenVideoSource(
                             "${codecConfig?.let { nalTypes(source.videoCodec, it) }}, frame " +
                             "${nalTypes(source.videoCodec, data, size)}",
                     )
+                    // The bytes say which profile, level and buffering the decoder is asked for.
+                    codecConfig?.let { bytes ->
+                        log("parameter set bytes: " + bytes.joinToString("") { "%02x".format(it) })
+                    }
                 }
                 sink.onFrame(EncodedFrame(data, size, info.presentationTimeUs, keyFrame, codecConfig))
             }
