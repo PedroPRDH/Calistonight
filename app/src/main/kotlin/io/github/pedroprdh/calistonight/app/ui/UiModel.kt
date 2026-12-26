@@ -27,6 +27,8 @@ data class UiModel(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     /** The system can be asked to add the quick settings tile. */
     val canAddTile: Boolean = false,
+    /** Start the host as soon as the app is opened. */
+    val autoStart: Boolean = false,
 )
 
 /** Everything the user can do on it. */
@@ -50,4 +52,5 @@ class UiActions(
     val checkUpdate: () -> Unit = {},
     val install: (Release) -> Unit = {},
     val changeTheme: (ThemeMode) -> Unit = {},
+    val changeAutoStart: (Boolean) -> Unit = {},
 )

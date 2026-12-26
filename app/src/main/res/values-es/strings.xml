@@ -119,4 +119,7 @@
     <string name="tile_heading">Acceso rápido</string>
     <string name="tile_note">Un botón en los ajustes rápidos para encender y apagar el servidor.</string>
     <string name="tile_add">Agregar a ajustes rápidos</string>
+    <string name="launch_heading">Al abrir la app</string>
+    <string name="auto_start">Iniciar el servidor al abrir la app</string>
+    <string name="auto_start_note">Android igual pide permitir la captura de pantalla cada vez.</string>
 </resources>
