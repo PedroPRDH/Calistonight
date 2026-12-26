@@ -140,3 +140,15 @@ fun TabletTile() = Shown(streaming, Tab.SYSTEM)
 @Preview(name = "phone-codec-large-font", device = "spec:width=360dp,height=1700dp,dpi=320", locale = "es", fontScale = 1.3f, uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun PhoneCodec() = Shown(ready.copy(screenAspect = 2.22f), Tab.PICTURE)
+
+private val hot = streaming.copy(status = streaming.status.copy(overheated = true))
+
+@PreviewTest
+@Preview(name = "phone-hot", device = "spec:width=393dp,height=1400dp,dpi=320", locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun PhoneHot() = Shown(hot)
+
+@PreviewTest
+@Preview(name = "tablet-hot", device = TABLET, locale = "es", uiMode = UI_MODE_NIGHT_NO)
+@Composable
+fun TabletHot() = Shown(hot)
