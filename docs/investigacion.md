@@ -25,7 +25,14 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
 - Desde esta versión los parámetros del códec se toman también del formato de salida (precaución) y el informe de
   diagnóstico anota los tipos de NAL del primer cuadro clave. En HEVC se esperan parámetros `[32, 33, 34]` y un
   cuadro con `19`, `20` o `21`.
-- Para seguir hace falta: qué equipo recibe (modelo y cliente Moonlight) y un informe de diagnóstico tras probarlo.
+- El 26/12/2026 el usuario la reprodujo enviando desde la Xiaomi Pad 8 a Moonlight en un Chromecast (modelo sin
+  confirmar).
+- Moonlight para Android anota que los decodificadores Amlogic, usados en algunos Chromecast, pueden colgarse con
+  más de un cuadro de referencia en HEVC, y lo pide en el ANNOUNCE (`maxNumReferenceFrames`). Android no tiene una
+  clave estándar para fijarlo en el codificador, así que no se sabe si es la causa.
+- El informe de diagnóstico ahora anota además los bytes de VPS, SPS y PPS (perfil, nivel y búferes que se piden
+  al decodificador) y lo que pide el cliente, incluidos los cuadros de referencia.
+- Para seguir hace falta: el modelo del Chromecast y un informe de diagnóstico tras probar HEVC.
 
 ## nanaoniiiii/sunshine
 
@@ -45,14 +52,14 @@ Otro host de Moonlight para Android (GPL-3.0), revisado en el commit `b7a8ac3`. 
 
 | Mejora | Origen | Requiere | Notas |
 | --- | --- | --- | --- |
-| Lista de apps y juegos en Moonlight | nanaoniiiii | Permiso «mostrar sobre otras apps» | Hoy `/applist` solo ofrece Desktop. Falta probar en HyperOS. |
+| Lista de apps y juegos en Moonlight | nanaoniiiii | Permiso «mostrar sobre otras apps» | Descartada por el usuario. |
 | Apagar el panel mientras transmite | nanaoniiiii | Shizuku | `SurfaceControl.setDisplayPowerMode`, como scrcpy. |
 | Sin diálogo de captura | nanaoniiiii | Shizuku o `adb` (`appops set io.github.pedroprdh.calistonight PROJECT_MEDIA allow`) | Ellos solo lo aplican en Android 10–13; sin probar en HyperOS 3. Se revierte con `default`. |
-| Aviso y bajada de calidad si el equipo se calienta | nanaoniiiii | Nada | Hoy solo se anota el estado térmico. |
-| Aviso de versión nueva en segundo plano | nanaoniiiii | Nada | Hoy se consulta al abrir la app. |
+| Aviso y bajada de calidad si el equipo se calienta | nanaoniiiii | Nada | Hecho; sin probar en un equipo real. |
+| Aviso de versión nueva en segundo plano | nanaoniiiii | Nada | Descartado por el usuario. |
 | Ignorar un «soltar» con posición disparatada | nanaoniiiii | Shizuku | Revisar al probar el control remoto. |
 | Gestores compatibles con Shizuku (Stellar) | nanaoniiiii | Otra app de terceros | La app solo detecta el paquete oficial de Shizuku; compatibilidad sin probar. |
-| Marcar video y audio para prioridad en Wi-Fi (DSCP) | Sunshine | Nada | Efecto sin medir. |
+| Marcar video y audio para prioridad en Wi-Fi (DSCP) | Sunshine | Nada | Hecho; efecto sin medir. |
 | Respetar el espacio de color que pide el cliente | Sunshine | Nada | Hoy no se fija en el codificador. |
 
 No conviene traer: escritorio DeX / segunda pantalla, gestión USB, navegación con mando por accesibilidad, API

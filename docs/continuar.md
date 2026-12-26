@@ -14,8 +14,9 @@ cámara en la pantalla.
 
 ## Verificado en PC
 
-- 21 tests JVM: emparejamiento (`PairingTest`), entrada y mapeo (`InputTest`), bitrate adaptativo y cifrado de
-  video (`StreamTest`).
+- Tests JVM: emparejamiento (`PairingTest`), entrada y mapeo (`InputTest`), bitrate adaptativo y cifrado de
+  video (`StreamTest`), temperatura y lectura del ANNOUNCE (`HeatTest`).
+- La marca DSCP se comprobó en los paquetes que envía la JVM en Linux (40, 48 y 0).
 - `tools/interop/run.sh`: el código oficial del cliente empareja, lanza, negocia por RTSP, conecta el control,
   recibe cuadros sintéticos byte por byte (cifrados y sin cifrar, H.264 y HEVC, con 4 % de paquetes perdidos),
   sus informes de pérdida llegan al host y recibe el fin de sesión. Con 33 % de pérdida falló, como se espera
@@ -27,14 +28,17 @@ cámara en la pantalla.
 
 ## Problemas conocidos
 
-- HEVC muestra pantalla negra en el equipo del usuario: quedó como opción experimental, apagada. Causa sin
-  confirmar (ver `docs/investigacion.md`): falta el informe de diagnóstico y saber qué equipo recibe.
+- HEVC muestra pantalla negra enviando desde la Xiaomi Pad 8 a Moonlight en un Chromecast (26/12/2026): quedó como
+  opción experimental, apagada. Causa sin confirmar (ver `docs/investigacion.md`): falta el informe de diagnóstico
+  y el modelo del Chromecast.
 - Con Shizuku el usuario no logra emparejar (falla de Shizuku en HyperOS).
 
 ## Sin confirmar en un equipo real
 
 - Todo `remote/`: Shizuku, inyección, UHID en HyperOS, «Adaptar pantalla».
 - Iniciar el servidor al abrir la app.
+- La bajada por temperatura (incluido el cambio de codificador en plena transmisión) y el efecto de la prioridad en
+  el Wi-Fi.
 - Bitrate adaptativo en una red con pérdidas, acceso de ajustes rápidos, botones de la notificación, olvidar un
   equipo y la información de la transmisión.
 - La notificación de captura detenida, «No restringir» en HyperOS, el cambio de red y el informe de diagnóstico.
@@ -58,6 +62,9 @@ fusiona en `main`. Las del README están en `docs/img/`.
 2. Pantalla negra con HEVC, con el informe de diagnóstico.
 3. Con informes de diagnóstico reales, ajustar lo que falle: latencia, fluidez, temperatura.
 
+Descartado por el usuario (26/12/2026): lista de apps y juegos en Moonlight, y aviso de versión nueva en segundo
+plano.
+
 ## Ideas
 
 Vibración del mando y presión del lápiz. Control básico por accesibilidad en un APK aparte, si se pide.
@@ -65,7 +72,7 @@ Vibración del mando y presión del lápiz. Control básico por accesibilidad en
 ## Limitaciones conocidas
 
 - H.264 y HEVC de 8 bits (sin AV1 ni HDR). Sin vibración ni sensores del mando. Lápiz tratado como un toque.
-- El bitrate adaptativo no cambia la resolución ni los FPS.
+- El bitrate adaptativo no cambia la resolución ni los FPS. La bajada por temperatura no cambia la resolución.
 - La app no silencia sola el equipo mientras transmite, aunque Moonlight lo pida.
 - En el modo predeterminado, una pantalla que no es 16:9 lleva barras negras en una transmisión 16:9.
 - Un solo receptor a la vez.
