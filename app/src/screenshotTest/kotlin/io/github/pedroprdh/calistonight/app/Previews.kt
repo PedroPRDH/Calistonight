@@ -16,6 +16,8 @@ import io.github.pedroprdh.calistonight.remote.RemoteState
 import io.github.pedroprdh.calistonight.service.Discovery
 import io.github.pedroprdh.calistonight.service.HostState
 import io.github.pedroprdh.calistonight.service.HostStatus
+import io.github.pedroprdh.calistonight.service.PairedDevice
+import io.github.pedroprdh.calistonight.service.StreamInfo
 import io.github.pedroprdh.calistonight.service.PinPrompt
 import io.github.pedroprdh.calistonight.service.VideoSettings
 
@@ -32,7 +34,7 @@ private val ready = UiModel(
         addresses = listOf("192.168.1.34"),
         discovery = Discovery.ANNOUNCED,
         captureAllowed = true,
-        pairedDevices = listOf("PC-Escritorio", "Pixel 9"),
+        pairedDevices = listOf(PairedDevice("a1b2c3d4", "roth"), PairedDevice("9f8e7d6c", "roth")),
     ),
     remote = RemoteState.NOT_RUNNING,
     version = "0.2.130",
@@ -103,3 +105,33 @@ fun PhoneLandscape() = Shown(ready.copy(screenAspect = 2.22f, update = UpdateSta
 @Preview(name = "tablet-home-ready-dark", device = TABLET, locale = "es", uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TabletReadyDark() = Shown(ready)
+
+private val streaming = ready.copy(
+    status = ready.status.copy(
+        streamingTo = "192.168.1.20",
+        stream = StreamInfo(1920, 1080, false, 59, 18400, true, 90, 12, 1),
+    ),
+    settings = VideoSettings(showInfo = true),
+    update = UpdateState.UpToDate,
+    canAddTile = true,
+)
+
+@PreviewTest
+@Preview(name = "phone-streaming", device = "spec:width=393dp,height=1200dp,dpi=320", locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun PhoneStreaming() = Shown(streaming)
+
+@PreviewTest
+@Preview(name = "tablet-streaming", device = TABLET, locale = "es", uiMode = UI_MODE_NIGHT_NO)
+@Composable
+fun TabletStreaming() = Shown(streaming)
+
+@PreviewTest
+@Preview(name = "phone-video-limits", device = "spec:width=393dp,height=1500dp,dpi=320", locale = "es", uiMode = UI_MODE_NIGHT_NO)
+@Composable
+fun PhoneLimits() = Shown(streaming.copy(settings = VideoSettings(hevc = true)), Tab.PICTURE)
+
+@PreviewTest
+@Preview(name = "tablet-system-tile", device = TABLET, locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun TabletTile() = Shown(streaming, Tab.SYSTEM)
