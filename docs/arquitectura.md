@@ -5,9 +5,10 @@ El protocolo vive en módulos sin Android, así se puede probar en una PC.
 ## Módulos actuales
 
 ```
-app/                 UI Compose: estado, iniciar/detener, PIN, límites de video, equipos emparejados
-service/             Foreground Service (connectedDevice + mediaProjection) y estado que observa la UI
-media/               MediaProjection → H.264 o HEVC (MediaCodec) y AudioPlaybackCapture
+app/                 UI Compose (Inicio, Imagen, Sistema), tema y actualizador
+service/             Foreground Service (connectedDevice + mediaProjection), notificación, acceso de ajustes
+                     rápidos, diagnóstico y estado que observa la UI
+media/               MediaProjection → H.264 o HEVC (MediaCodec), escalado con OpenGL y AudioPlaybackCapture
 remote/              Shizuku: inyección de eventos y dispositivos UHID
 discovery/           mDNS _nvstream._tcp con NsdManager
 native/              ENet y libopus (C) con sus puentes JNI
@@ -15,8 +16,8 @@ core/crypto/   JVM   certificados, AES, firmas, clientes emparejados
 protocol/
   pairing/     JVM   /pair y manejo del PIN
   nvhttp/      JVM   servidor HTTP/HTTPS: serverinfo, applist, launch, resume, cancel
-  stream/      JVM   RTSP, canal de control, paquetes de video y audio, FEC
-  input/       JVM   paquetes de entrada, mapeo a la pantalla, descriptores HID
+  stream/      JVM   RTSP, canal de control, paquetes de video y audio, FEC, cifrado, bitrate adaptativo
+  input/       JVM   paquetes de entrada, mapeo y centrado en la pantalla, descriptores HID
 tools/devhost/ JVM   el mismo host en una PC, con video sintético
 tools/interop/ C     empareja y transmite con el código oficial de moonlight-common-c
 ```
@@ -29,19 +30,19 @@ tools/interop/ C     empareja y transmite con el código oficial de moonlight-co
 | 47984 | TCP (HTTPS, certificado de cliente) | clientes emparejados |
 | 48010 | TCP (RTSP) | negociación |
 | 47998 | UDP | video |
-| 47999 | UDP (ENet) | control (entrada en la Fase 4) |
-| 48000 | UDP | audio (Fase 3) |
+| 47999 | UDP (ENet) | control y entrada |
+| 48000 | UDP | audio |
 
 ## Decisiones
 
 - El PIN lo muestra Moonlight y se escribe en la tablet. `getservercert` queda esperando hasta entonces.
-- El cifrado de video es opcional en Sunshine: la primera imagen puede ir sin cifrar. El control usa AES-GCM.
+- El control usa AES-GCM.
 - Moonlight abre el canal ENet antes de recibir video, así que un control mínimo entra en la Fase 2.
 - El permiso de captura se pide al tocar «Iniciar servidor», no cuando llega el cliente.
 - Android 14+ permite un solo VirtualDisplay por consentimiento: entre sesiones se desconecta la Surface.
 - El espejo de un VirtualDisplay solo sabe agregar barras. Para estirar o ampliar, el display toma el tamaño
-  de la pantalla y OpenGL lo redibuja en el codificador (`FrameScaler`); con barras, va directo. «Adaptar la
-  tablet» cambia la pantalla con `wm size` por Shizuku y la restaura al terminar, si muere la app o al
+  de la pantalla y OpenGL lo redibuja en el codificador (`FrameScaler`); con barras, va directo. «Adaptar
+  pantalla» cambia la pantalla con `wm size` por Shizuku y la restaura al terminar, si muere la app o al
   volver a conectar.
 - Resolución, FPS y bitrate los pide el cliente; los ajustes del host son topes.
 - El cliente ya reserva el 20 % del bitrate para FEC: lo que pide para video se usa tal cual.
@@ -63,6 +64,8 @@ tools/interop/ C     empareja y transmite con el código oficial de moonlight-co
 - Android 17 (`targetSdk 37`) exige el permiso `ACCESS_LOCAL_NETWORK`.
 
 ## Riesgos y validación temprana
+
+Del plan original; el estado actual está en [continuar.md](continuar.md).
 
 | Fase | Riesgo | Cómo validarlo antes |
 | --- | --- | --- |

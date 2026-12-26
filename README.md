@@ -2,93 +2,139 @@
 
 A project based on Moonlight and Sunshine to use an Android device as host.
 
-Calistonight convierte una tablet Android (10 o superior) en un host compatible con GameStream: el cliente
-[Moonlight](https://moonlight-stream.org) que ya existe (PC, TV, celular o tablet) se conecta a ella sin modificaciones.
+**Calistonight** convierte tu tablet o celular Android (10 o superior) en un servidor de streaming compatible con
+[Moonlight](https://moonlight-stream.org). Desde una tele, una PC u otro celular con Moonlight podés ver y
+escuchar lo que pasa en el equipo, por tu red local, sin modificar el cliente.
 
-## Estado
+## Qué soluciona
 
-| Fase | Qué incluye | Estado |
-| --- | --- | --- |
-| 1 | Descubrimiento en la red, HTTP/HTTPS, emparejamiento por PIN | Funciona en una tablet real |
-| 2 | Video (MediaProjection → H.264 → RTP con FEC) y canal de control mínimo | Funciona en una tablet real |
-| 3 | Audio (Opus, estéreo) | Funciona en una tablet real |
-| 4 | Control remoto (mouse, teclado, toques y mando, con Shizuku) | Escrita; falta probarla en una tablet real |
-| 5 | Estabilidad: reconexión, aviso de captura detenida, segundo plano, diagnóstico | Escrita; falta probarla en una tablet real |
+El programa más usado para hacer de servidor de Moonlight, [Sunshine](https://github.com/LizardByte/Sunshine),
+está pensado para computadoras. Calistonight trae esa idea a Android, para llevar su pantalla a otra más grande
+sin cables ni una PC de por medio.
 
-Moonlight muestra la pantalla de la tablet, reproduce su sonido y la maneja. Las apps que prohíben la captura
-de audio salen en silencio.
+## Ventajas frente a compartir pantalla de la forma clásica
 
-## Probar
+- **Pensado para juegos y video:** usa el protocolo de Moonlight, diseñado para tener poca demora.
+- **Funciona con muchos receptores:** sirve cualquier equipo que tenga Moonlight.
+- **Sin cuentas ni nube:** la transmisión queda en tu red y no depende de internet.
+- **Ajustable:** podés elegir resolución, cuadros por segundo, bitrate y cómo llenar la pantalla.
+- **Privado:** cada equipo se empareja con un PIN, y el video puede viajar cifrado.
+- **Control a distancia:** con Shizuku, el receptor puede manejar el equipo (todavía sin probar en un equipo real).
+- **Código abierto y gratis.**
 
-1. Bajá `calistonight.apk` de la [última versión](https://github.com/PedroPRDH/Calistonight/releases/latest).
-2. Instalalo en la tablet. Las siguientes versiones se instalan desde la app, con **Actualizar**.
-   Si tenías una anterior firmada con otra clave, desinstalala primero y volvé a emparejar.
-3. Tocá **Iniciar servidor** y aceptá la captura de pantalla.
-4. En Moonlight, en la misma red Wi-Fi, elegí la tablet (o agregala por IP) y emparejá con el PIN.
+**Limitaciones:** el receptor necesita Moonlight, conviene tener un buen Wi-Fi, la pantalla del equipo debe quedar
+encendida y las apps que bloquean la captura pueden verse en negro o sin sonido.
+
+## Cómo usarlo
+
+1. Bajá `calistonight.apk` de la [última versión](https://github.com/PedroPRDH/Calistonight/releases/latest) e
+   instalalo en el equipo que va a transmitir.
+2. Tocá **Iniciar servidor** y aceptá los permisos y la captura de pantalla. El permiso de «grabar audio» es para
+   el sonido del equipo; el micrófono no se usa.
+3. En Moonlight, en la misma red Wi-Fi, elegí el equipo (o agregalo con la IP que muestra la app).
+4. Moonlight muestra un PIN: escribilo en Calistonight.
 5. Abrí **Desktop**.
 
-Android corta la captura cuando se bloquea la tablet; por eso la pantalla queda encendida (atenuada) mientras
-está permitida. En HyperOS/MIUI conviene además poner la batería de Calistonight en «Sin restricciones».
+Android corta la captura cuando se bloquea el equipo; por eso la pantalla queda encendida (atenuada) mientras está
+permitida. En HyperOS/MIUI conviene además poner la batería de Calistonight en «Sin restricciones».
 
-## Si algo falla
+## La app
 
-- Si la captura se detiene (al bloquear la tablet, por ejemplo), una notificación lleva a permitirla de nuevo.
-- En la sección *Segundo plano*, tocá **No restringir** para que Android no cierre el servidor.
-- **Compartir informe de diagnóstico** reúne los últimos eventos, el último cierre inesperado y cómo venía la
-  transmisión (FPS y kbit/s). Incluye nombres de equipos e IP locales; nada sale de la tablet si no lo compartís.
+| Pestaña | Qué hay |
+| --- | --- |
+| **Inicio** | Encender y apagar el servidor, la guía de puesta en marcha, la transmisión en curso y los equipos emparejados. |
+| **Imagen** | Cómo llenar la pantalla, límites de resolución, FPS y bitrate, códec, bitrate adaptativo y cifrado. |
+| **Sistema** | Control remoto, segundo plano, acceso rápido, actualizaciones y diagnóstico. |
 
-## Códec
-
-Por defecto se transmite en H.264. En *Límites de video*, **Experimental** permite además HEVC (H.265),
-que se ve mejor con el mismo ancho de banda, pero en algunos equipos deja la pantalla en negro.
-
-## La transmisión
-
-- **Cifrado:** el video viaja cifrado (AES-GCM) a los clientes que lo soportan.
-- **Bitrate adaptativo:** si la red pierde datos, baja la calidad y después la recupera.
-- Mientras transmite, la pantalla principal permite **desconectar** y, si querés, ver resolución, FPS, Mbps y pérdidas.
-- La notificación tiene los botones **Detener** y **Desconectar**, y hay un acceso para los ajustes rápidos.
+- El botón de arriba a la derecha cambia el **tema**: como el equipo, claro u oscuro.
+- Mientras transmite, podés **desconectar** al receptor y activar **Mostrar información de la transmisión**
+  (resolución, códec, FPS, Mbps, pérdidas y cifrado).
+- La notificación tiene los botones **Detener** y, durante una transmisión, **Desconectar**.
+- En Android 13 o superior, **Sistema → Agregar a ajustes rápidos** suma un botón para encender y apagar el
+  servidor. En versiones anteriores se agrega editando los ajustes rápidos.
+- En los equipos emparejados podés **olvidar** uno solo o todos. Como Moonlight suele mandar el mismo nombre desde
+  distintos equipos, cada uno muestra además un identificador.
 
 ## Imagen y barras negras
 
-Moonlight suele pedir video 16:9 y muchas tablets no lo son (la Xiaomi Pad 8 es 3:2), así que las barras
-negras van dentro del video. En Calistonight, sección *Imagen*:
+Moonlight suele pedir video 16:9 y muchas pantallas tienen otra forma (la Xiaomi Pad 8 es 3:2), así que las barras
+negras van dentro del video. En la pestaña *Imagen*:
 
 | Modo | Qué hace |
 | --- | --- |
 | Con barras | La pantalla entera, tal cual (predeterminado). |
 | Estirar | Ocupa todo, deformando un poco. |
 | Ampliar | Ocupa todo sin deformar, recortando bordes. Sigue a la imagen si una app esquiva el agujero de la cámara. |
-| Adaptar la tablet | La tablet toma la forma del video mientras transmite (con Shizuku). |
+| Adaptar pantalla | La pantalla toma la forma del video mientras transmite (necesita Shizuku). |
 
-El cambio se aplica al volver a iniciar la transmisión. Si algo deja la tablet con otro tamaño de pantalla,
-abrí Calistonight con Shizuku activo o ejecutá `adb shell wm size reset`.
+El cambio se aplica al volver a iniciar la transmisión. Si algo deja el equipo con otro tamaño de pantalla, abrí
+Calistonight con Shizuku activo o ejecutá `adb shell wm size reset`.
+
+## Video
+
+- **Códec:** por defecto se transmite en H.264. La opción **Experimental** permite además HEVC (H.265), que se ve
+  mejor con el mismo ancho de banda, pero en algunos equipos deja la pantalla en negro.
+- **Límites:** la resolución, los FPS y el bitrate los pide Moonlight; en la app se pueden poner topes.
+- **Bitrate adaptativo:** si la red pierde datos, baja la calidad y después la recupera.
+- **Cifrado:** el video viaja cifrado (AES-GCM) a los receptores que lo soportan. Se puede desactivar si el equipo
+  que recibe va lento.
 
 ## Control remoto
 
 Android no deja que una app normal simule toques ni teclas. Calistonight usa
 [Shizuku](https://shizuku.rikka.app), que le presta los permisos de `adb` sin root (con root también funciona):
 
-1. Instalá Shizuku y en la tablet activá **Opciones de desarrollador** (tocando 7 veces el número de compilación).
+1. Instalá Shizuku y activá las **Opciones de desarrollador** (tocando 7 veces el número de compilación; en
+   Xiaomi, la versión de HyperOS).
 2. En Opciones de desarrollador activá **Depuración inalámbrica**. En Xiaomi/HyperOS activá además
    **Depuración USB (ajustes de seguridad)**: sin eso Android bloquea la entrada.
 3. En Shizuku elegí iniciar con depuración inalámbrica: **Emparejar** la primera vez y después **Iniciar**.
-4. En Calistonight, sección *Control remoto*, tocá **Permitir control**.
+4. En Calistonight, pestaña *Sistema* → *Control remoto*, tocá **Permitir control**.
 
-Shizuku hay que iniciarlo de nuevo cada vez que se reinicia la tablet.
+Shizuku hay que iniciarlo de nuevo cada vez que se reinicia el equipo.
 
 El mouse en modo relativo y los mandos aparecen como dispositivos reales (`/dev/uhid`). Con el mouse en modo
 absoluto («optimizar para escritorio remoto»), el clic izquierdo toca la pantalla y el derecho es «Atrás».
 
-## Versiones y firma
+### Si Shizuku no empareja o no inicia
 
-Cada push a `main` publica un release si el repositorio tiene los secretos `SIGNING_KEYSTORE_BASE64`
-(un keystore PKCS12 en base64, alias `calistonight`) y `SIGNING_PASSWORD`. La clave no va en el repositorio:
-si se pierde, hay que generar otra y reinstalar la app.
+Son problemas de Shizuku, no de Calistonight. Según su [guía oficial](https://shizuku.rikka.app/guide/setup/):
 
-## Compilar
+- En Xiaomi, si falla al escribir el código, cambiá el estilo de las notificaciones a «Android».
+- Si se queda buscando el servicio de emparejamiento, permití que Shizuku siga en segundo plano.
+- Si no inicia, apagá y prendé la depuración inalámbrica.
+- Con una PC, se puede iniciar por cable con el comando de `adb` que muestra la propia app de Shizuku.
 
-Requiere JDK 17 y el SDK de Android.
+## Si algo falla
+
+- Si la captura se detiene (al bloquear el equipo, por ejemplo), una notificación lleva a permitirla de nuevo.
+- En *Sistema* → *Segundo plano*, tocá **No restringir** para que Android no cierre el servidor.
+- Si el receptor queda en negro, comprobá que el códec sea H.264.
+- **Sistema → Compartir informe de diagnóstico** reúne los últimos eventos, el último cierre inesperado y cómo
+  venía la transmisión (FPS, kbit/s y pérdidas). Incluye nombres de equipos e IP locales; nada sale del equipo si
+  no lo compartís.
+
+## Actualizaciones
+
+Al abrirse, la app consulta en GitHub si hay una versión nueva; se instala con **Actualizar** y Android pide
+confirmación. Si tenías instalada una versión firmada con otra clave, desinstalala primero y volvé a emparejar.
+
+## Estado
+
+| Parte | Estado |
+| --- | --- |
+| Descubrimiento en la red y emparejamiento por PIN | Funciona en equipos reales |
+| Video H.264 y sonido estéreo | Funciona en equipos reales |
+| Modos de imagen (salvo «Adaptar pantalla»), interfaz y actualizador | Funcionan en equipos reales |
+| HEVC | Experimental: pantalla negra en el equipo de prueba |
+| Control remoto | Escrito; falta probarlo en un equipo real |
+| Segundo plano, reconexión, diagnóstico, bitrate adaptativo | Escritos; falta probarlos a fondo |
+
+El detalle está en [docs/continuar.md](docs/continuar.md).
+
+## Para desarrolladores
+
+Requiere JDK 17 y el SDK de Android, con NDK y CMake. La primera compilación descarga libopus.
 
 ```
 ./gradlew test :app:assembleDebug
@@ -102,10 +148,19 @@ tools/devhost/build/install/devhost/bin/devhost     # escribí el PIN en la cons
 tools/interop/run.sh                                # prueba automática con el código del cliente oficial
 ```
 
-## Documentación
+`tools/interop/run.sh` necesita además git, un compilador de C, python3 y los archivos de desarrollo de OpenSSL,
+libcurl, expat y Opus. El video de `devhost` es sintético: sirve para probar el protocolo, no se puede ver.
 
-- [docs/arquitectura.md](docs/arquitectura.md): diseño, librerías y riesgos por fase.
-- [docs/continuar.md](docs/continuar.md): qué está verificado y qué sigue.
+### Versiones y firma
+
+Cada push a `main` publica un release si el repositorio tiene los secretos `SIGNING_KEYSTORE_BASE64`
+(un keystore PKCS12 en base64, alias `calistonight`) y `SIGNING_PASSWORD`. Sin ellos sale como *pre-release*. La
+clave no va en el repositorio: si se pierde, hay que generar otra y reinstalar la app.
+
+### Documentación
+
+- [docs/arquitectura.md](docs/arquitectura.md): módulos, puertos, decisiones de diseño y riesgos.
+- [docs/continuar.md](docs/continuar.md): qué está verificado, qué falta y qué sigue.
 - [native/src/main/cpp/enet/VENDORED.md](native/src/main/cpp/enet/VENDORED.md): origen de ENet.
 
 ## Créditos y licencia
