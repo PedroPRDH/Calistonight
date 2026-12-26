@@ -22,6 +22,8 @@ data class VideoSettings(
     val encrypt: Boolean = true,
     /** Less bitrate while the network is losing video. */
     val adaptiveBitrate: Boolean = true,
+    /** Fewer frames and less bitrate while the device is hot. */
+    val coolDown: Boolean = true,
     /** Figures about the stream, on screen and in the notification. */
     val showInfo: Boolean = false,
 ) {
@@ -34,6 +36,7 @@ data class VideoSettings(
             .putBoolean(HEVC, hevc)
             .putBoolean(ENCRYPT, encrypt)
             .putBoolean(ADAPTIVE, adaptiveBitrate)
+            .putBoolean(COOL_DOWN, coolDown)
             .putBoolean(INFO, showInfo)
             .apply()
     }
@@ -47,6 +50,7 @@ data class VideoSettings(
         private const val HEVC = "hevcExperimental"
         private const val ENCRYPT = "encrypt"
         private const val ADAPTIVE = "adaptiveBitrate"
+        private const val COOL_DOWN = "coolDown"
         private const val INFO = "showInfo"
 
         fun load(context: Context): VideoSettings = preferences(context).let {
@@ -59,6 +63,7 @@ data class VideoSettings(
                 hevc = it.getBoolean(HEVC, false),
                 encrypt = it.getBoolean(ENCRYPT, true),
                 adaptiveBitrate = it.getBoolean(ADAPTIVE, true),
+                coolDown = it.getBoolean(COOL_DOWN, true),
                 showInfo = it.getBoolean(INFO, false),
             )
         }

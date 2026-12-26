@@ -47,7 +47,7 @@ permitida. En HyperOS/MIUI conviene además poner la batería de Calistonight en
 | Pestaña | Qué hay |
 | --- | --- |
 | **Inicio** | Encender y apagar el servidor, la guía de puesta en marcha, la transmisión en curso y los equipos emparejados. |
-| **Imagen** | Cómo llenar la pantalla, límites de resolución, FPS y bitrate, códec, bitrate adaptativo y cifrado. |
+| **Imagen** | Cómo llenar la pantalla, límites de resolución, FPS y bitrate, códec, bitrate adaptativo, temperatura y cifrado. |
 | **Sistema** | Control remoto, segundo plano, acceso rápido, actualizaciones y diagnóstico. |
 
 | Imagen | Sistema |
@@ -90,6 +90,10 @@ Calistonight con Shizuku activo o ejecutá `adb shell wm size reset`.
   mejor con el mismo ancho de banda, pero en algunos equipos deja la pantalla en negro.
 - **Límites:** la resolución, los FPS y el bitrate los pide Moonlight; en la app se pueden poner topes.
 - **Bitrate adaptativo:** si la red pierde datos, baja la calidad y después la recupera.
+- **Temperatura:** si Android informa que el equipo está muy caliente, la app avisa y transmite a 30 fps y con
+  menos bitrate hasta que se enfría. Se puede desactivar la bajada; el aviso queda.
+- **Prioridad en el Wi-Fi:** cuando Moonlight lo pide (en la red local), los paquetes de video y audio van marcados
+  (DSCP) para que el router los pueda atender antes. Depende del router.
 - **Cifrado:** el video viaja cifrado (AES-GCM) a los receptores que lo soportan. Se puede desactivar si el equipo
   que recibe va lento.
 
@@ -143,7 +147,7 @@ confirmación. Si tenías instalada una versión firmada con otra clave, desinst
 | Modos de imagen (salvo «Adaptar pantalla»), interfaz y actualizador | Funcionan en equipos reales |
 | HEVC | Experimental: pantalla negra en el equipo de prueba |
 | Control remoto | Escrito; falta probarlo en un equipo real |
-| Segundo plano, reconexión, diagnóstico, bitrate adaptativo | Escritos; falta probarlos a fondo |
+| Segundo plano, reconexión, diagnóstico, bitrate adaptativo, temperatura y prioridad en Wi-Fi | Escritos; falta probarlos a fondo |
 
 El detalle está en [docs/continuar.md](docs/continuar.md).
 

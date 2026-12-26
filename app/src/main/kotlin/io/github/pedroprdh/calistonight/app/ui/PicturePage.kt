@@ -166,6 +166,9 @@ private fun LimitsCard(model: UiModel, actions: UiActions) {
         Toggle(R.string.adaptive_bitrate, R.string.adaptive_bitrate_note, settings.adaptiveBitrate) {
             actions.changeSettings(settings.copy(adaptiveBitrate = it))
         }
+        Toggle(R.string.cool_down, R.string.cool_down_note, settings.coolDown) {
+            actions.changeSettings(settings.copy(coolDown = it))
+        }
         Toggle(R.string.encrypt_video, R.string.encrypt_video_note, settings.encrypt) {
             actions.changeSettings(settings.copy(encrypt = it))
         }

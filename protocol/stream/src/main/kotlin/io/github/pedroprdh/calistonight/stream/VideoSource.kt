@@ -40,6 +40,9 @@ interface VideoSource {
     /** Encodes at [percent] of the bitrate it started with. Any thread, also when stopped. */
     fun setBitratePercent(percent: Int) {}
 
+    /** Takes up limits that changed during a stream. Same thread as [start] and [stop]. */
+    fun applyLimits() {}
+
     /** Starts producing frames into [sink], the first one a key frame. */
     fun start(config: VideoConfig, sink: FrameSink)
 

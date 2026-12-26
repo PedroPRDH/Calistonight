@@ -123,4 +123,9 @@
     <string name="launch_heading">On opening the app</string>
     <string name="auto_start">Start the server when the app opens</string>
     <string name="auto_start_note">Android still asks you to allow the screen capture each time.</string>
+    <string name="cool_down">Lower quality when hot</string>
+    <string name="cool_down_note">If the device overheats, streams at 30 fps and a lower bitrate until it cools down.</string>
+    <string name="heat_card_title">The device is hot</string>
+    <string name="heat_card_lowered">The stream stays at 30 fps and a lower bitrate until it cools down.</string>
+    <string name="heat_card_kept">Let it cool down. Quality is not lowered: that option is off.</string>
 </resources>
