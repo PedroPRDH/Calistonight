@@ -25,6 +25,7 @@ import io.github.pedroprdh.calistonight.stream.FrameSink
 import io.github.pedroprdh.calistonight.stream.VideoCodec
 import io.github.pedroprdh.calistonight.stream.VideoConfig
 import io.github.pedroprdh.calistonight.stream.VideoSource
+import io.github.pedroprdh.calistonight.stream.nalTypes
 import kotlin.concurrent.thread
 
 /** Ceilings on what a client may ask for. Zero means no ceiling. */
@@ -67,6 +68,7 @@ class ScreenVideoSource(
         val height: Int,
         /** What the encoder was configured with. */
         val bitsPerSecond: Int,
+        val videoCodec: VideoCodec,
     ) {
         @Volatile var active = true
         var thread: Thread? = null
@@ -312,7 +314,7 @@ class ScreenVideoSource(
                 val surface = codec.createInputSurface()
                 codec.start()
                 log("encoder ${codec.name}: ${width}x$height, $fps fps, $bitrate kbit/s")
-                return Encoder(codec, surface, width, height, bitrate * 1000)
+                return Encoder(codec, surface, width, height, bitrate * 1000, config.codec)
             } catch (e: RuntimeException) {
                 codec.release()
                 // Some encoders reject the optional keys; try again without them.
@@ -370,9 +372,15 @@ class ScreenVideoSource(
         var data = ByteArray(256 * 1024)
         var codecConfig: ByteArray? = null
         var lastOutput = System.nanoTime()
+        var described = false
         try {
             while (source.active) {
                 val index = source.codec.dequeueOutputBuffer(info, 10_000)
+                if (index == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    // Some encoders may give the parameter sets only here, not in a buffer of their own.
+                    parameterSets(source.codec.outputFormat)?.let { codecConfig = it }
+                    continue
+                }
                 if (index < 0) {
                     // A still screen gives the encoder nothing to make a key frame from.
                     val now = System.nanoTime()
@@ -397,6 +405,15 @@ class ScreenVideoSource(
                 lastOutput = System.nanoTime()
                 val keyFrame = info.flags and MediaCodec.BUFFER_FLAG_KEY_FRAME != 0
                 if (keyFrame) keyFrameWanted = false
+                if (keyFrame && !described) {
+                    // For the diagnostic report: what a receiver that shows nothing was sent.
+                    described = true
+                    log(
+                        "first key frame (${source.videoCodec}): parameter sets " +
+                            "${codecConfig?.let { nalTypes(source.videoCodec, it) }}, frame " +
+                            "${nalTypes(source.videoCodec, data, size)}",
+                    )
+                }
                 sink.onFrame(EncodedFrame(data, size, info.presentationTimeUs, keyFrame, codecConfig))
             }
         } catch (e: RuntimeException) {
@@ -405,6 +422,16 @@ class ScreenVideoSource(
                 onFailure()
             }
         }
+    }
+
+    /** SPS and PPS (and VPS) as the output format lists them, in Annex B form. */
+    private fun parameterSets(format: MediaFormat): ByteArray? {
+        var all = ByteArray(0)
+        for (key in listOf("csd-0", "csd-1", "csd-2")) {
+            val buffer = format.getByteBuffer(key)?.duplicate() ?: continue
+            all += ByteArray(buffer.remaining()).also { buffer.get(it) }
+        }
+        return all.takeIf { it.isNotEmpty() }
     }
 
     /** Reattaching the surface makes the system compose the screen again. */

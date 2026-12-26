@@ -1,31 +1,29 @@
 # Cómo seguir
 
-Equipo de prueba: Xiaomi Pad 8 (3200×2136, 3:2; Snapdragon 8s Gen 4; HyperOS 3).
+Equipos de prueba: Xiaomi Pad 8 (3200×2136, 3:2; Snapdragon 8s Gen 4; HyperOS 3) y un teléfono Android con
+cámara en la pantalla.
 
-## Verificado
+## Verificado en equipos reales (por el usuario)
 
+- Fase 1: empareja, lista «Desktop» y abre la sesión (24/12/2026).
+- Video H.264 (24/12/2026) y sonido (25/12/2026).
+- Modos de imagen (salvo «Adaptar pantalla», que necesita Shizuku); «Ampliar» queda centrado también en el teléfono, junto al agujero de la cámara (25/12/2026).
+- La interfaz, en tablet y teléfono, y el actualizador (25/12/2026).
+- Bajar el volumen del equipo que transmite lo silencia y el receptor sigue con sonido (25/12/2026).
+- Después de la versión 0.2.133 el usuario informó que todo anda bien, sin detallar cada función nueva.
+
+## Verificado en PC
+
+- 20 tests JVM: emparejamiento (`PairingTest`), entrada y mapeo (`InputTest`), bitrate adaptativo y cifrado de
+  video (`StreamTest`).
+- `tools/interop/run.sh`: el código oficial del cliente empareja, lanza, negocia por RTSP, conecta el control,
+  recibe cuadros sintéticos byte por byte (cifrados y sin cifrar, H.264 y HEVC, con 4 % de paquetes perdidos),
+  sus informes de pérdida llegan al host y recibe el fin de sesión. Con 33 % de pérdida falló, como se espera
+  con 20 % de FEC.
+- Audio con el cliente oficial: estéreo, cifrado con 4 % de pérdida y 5.1; se comprueban los tonos decodificados.
+- Reconexión: si el cliente desaparece a mitad del stream (se mata el proceso), otro puede conectarse enseguida.
 - Entrada: el cliente oficial envía los 12 tipos de evento y el host los lee intactos. Los descriptores HID y
   el formato de `/dev/uhid` se comprobaron en PC (hid-tools y `linux/uhid.h`).
-
-- El video funciona en la Xiaomi Pad 8 (confirmado por el usuario, 24/12/2026), y el sonido (25/12/2026).
-- HEVC en PC: el cliente oficial lo negocia y recibe los cuadros sintéticos byte por byte.
-- Audio con el cliente oficial: estéreo, cifrado con 4 % de pérdida y 5.1; se comprueban los tonos decodificados.
-
-- Fase 1 en la tablet: empareja, lista «Desktop» y abre la sesión (24/12/2026, antes del video).
-- 6 tests JVM de emparejamiento (`PairingTest`).
-- `tools/interop/run.sh`: el código oficial del cliente empareja, lanza, negocia por RTSP, conecta el control,
-  recibe cuadros sintéticos byte por byte (también con 4 % de paquetes perdidos) y recibe el fin de sesión.
-  Con 33 % de pérdida falla, como se espera con 20 % de FEC.
-- Reconexión: si el cliente desaparece a mitad del stream (se mata el proceso), otro puede conectarse enseguida.
-
-- El usuario probó los modos de imagen el 25/12/2026: a primera vista funcionan; quedó en revisarlos mejor.
-
-- La interfaz (`app/.../ui/`) se dibuja a partir de un `UiModel` sin dependencias del sistema. Se revisó el
-  25/12/2026 con capturas de tablet y teléfono hechas con Compose Preview Screenshot Testing en una rama
-  temporal de CI; ese andamiaje no quedó en `main`.
-
-- El usuario confirmó el actualizador, y el silencio de la tablet bajando su volumen (25/12/2026).
-- Cifrado de video: el cliente oficial lo descifra y recibe los cuadros byte por byte, con pérdidas y sin ellas.
 
 ## Problemas conocidos
 
@@ -33,30 +31,41 @@ Equipo de prueba: Xiaomi Pad 8 (3200×2136, 3:2; Snapdragon 8s Gen 4; HyperOS 3)
   investigarlo (pedir informe de diagnóstico y saber qué equipo recibe).
 - Con Shizuku el usuario no logra emparejar (falla de Shizuku en HyperOS).
 
-## Sin verificar
+## Sin confirmar en un equipo real
 
-- El centrado de «Ampliar» junto al agujero de la cámara (`CropCentering`), en un teléfono real.
-- En un equipo real: bitrate adaptativo, acceso de ajustes rápidos, botones de la notificación.
-
-- La interfaz nueva en un equipo real (tablet y teléfono).
-- Todo `remote/` en un equipo real: Shizuku, inyección, UHID en HyperOS.
-- Cada modo de imagen por separado, y girando la tablet.
-- La fase 5 en la tablet: la notificación de captura detenida, «No restringir» en HyperOS, el cambio de red
-  y el informe de diagnóstico.
-- Cuánto tarda cada cuadro, fluidez a 60 FPS y consumo.
+- Todo `remote/`: Shizuku, inyección, UHID en HyperOS, «Adaptar pantalla».
+- Bitrate adaptativo en una red con pérdidas, acceso de ajustes rápidos, botones de la notificación, olvidar un
+  equipo y la información de la transmisión.
+- La notificación de captura detenida, «No restringir» en HyperOS, el cambio de red y el informe de diagnóstico.
+- Cuánto tarda cada cuadro, fluidez a 60 FPS, temperatura y consumo.
 
 ## Actualizador
 
 La app consulta el último release de GitHub (etiqueta `v<versionCode>`, archivo `calistonight.apk`) e
-instala con PackageInstaller. Funciona (confirmado por el usuario).
+instala con PackageInstaller.
+
+## Capturas de la interfaz
+
+La interfaz (`app/.../ui/`) se dibuja a partir de un `UiModel` sin dependencias del sistema. Para revisarla se
+usó Compose Preview Screenshot Testing en una rama temporal de CI (`interfaz-capturas`). Esa rama nunca se
+fusiona en `main`.
 
 ## Sigue
 
-1. Probar los modos de imagen (también girando la tablet) y el control en la tablet: toques, mouse relativo y absoluto, teclado (con ñ y acentos), mando.
-2. Con informes de diagnóstico reales, ajustar lo que falle: latencia, fluidez, temperatura.
+1. Probar el control remoto cuando Shizuku funcione: toques, mouse relativo y absoluto, teclado (con ñ y
+   acentos) y mando.
+2. Investigar la pantalla negra con HEVC.
+3. Con informes de diagnóstico reales, ajustar lo que falle: latencia, fluidez, temperatura.
+
+## Ideas
+
+Vibración del mando y presión del lápiz.
 
 ## Limitaciones conocidas
 
 - H.264 y HEVC de 8 bits (sin AV1 ni HDR). Sin vibración ni sensores del mando. Lápiz tratado como un toque.
-- En el modo predeterminado, la imagen 3:2 de la tablet lleva barras negras en una transmisión 16:9.
+- El bitrate adaptativo no cambia la resolución ni los FPS.
+- La app no silencia sola el equipo mientras transmite, aunque Moonlight lo pida.
+- En el modo predeterminado, una pantalla que no es 16:9 lleva barras negras en una transmisión 16:9.
+- Un solo receptor a la vez.
 - Sin los secretos de firma, el APK de CI usa una clave distinta en cada compilación y no se actualiza encima.

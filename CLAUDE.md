@@ -1,6 +1,6 @@
 # Calistonight
 
-Host GameStream para tablets Android, para usar con el cliente Moonlight oficial sin modificarlo.
+Host GameStream para tablets y teléfonos Android, para usar con el cliente Moonlight oficial sin modificarlo.
 
 - Antes de seguir, leer `docs/continuar.md` y `docs/arquitectura.md`.
 - Hablar con el usuario en español (voseo). Código y comentarios en inglés; UI en inglés y español.

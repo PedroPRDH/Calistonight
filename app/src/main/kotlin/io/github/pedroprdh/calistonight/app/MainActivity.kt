@@ -25,11 +25,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Diagnostics.install(applicationContext)
-        // Not again when the activity is rebuilt, or reopened from the recent apps.
-        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
-            readStartRequest(intent)
-        }
         val preferences = getSharedPreferences("ui", Context.MODE_PRIVATE)
+        var autoStart by mutableStateOf(preferences.getBoolean(AUTO_START, false))
+        // Not again when the activity is rebuilt.
+        if (savedInstanceState == null) {
+            // Reopening from the recent apps repeats the tile's intent, which must not count twice.
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) readStartRequest(intent)
+            if (autoStart) startRequests++
+        }
         var theme by mutableStateOf(
             ThemeMode.entries.find { it.name == preferences.getString(THEME, null) } ?: ThemeMode.SYSTEM,
         )
@@ -48,10 +51,20 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             CalistonightTheme(dark) {
-                HostScreen(resumes, startRequests, theme) {
-                    theme = it
-                    preferences.edit().putString(THEME, it.name).apply()
-                }
+                HostScreen(
+                    resumes = resumes,
+                    startRequests = startRequests,
+                    theme = theme,
+                    autoStart = autoStart,
+                    onAutoStart = {
+                        autoStart = it
+                        preferences.edit().putBoolean(AUTO_START, it).apply()
+                    },
+                    onTheme = {
+                        theme = it
+                        preferences.edit().putString(THEME, it.name).apply()
+                    },
+                )
             }
         }
     }
@@ -80,6 +93,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val THEME = "theme"
+        const val AUTO_START = "autoStart"
 
         // What enableEdgeToEdge uses by default behind three-button navigation.
         val LIGHT_SCRIM = Color.argb(0xe6, 0xff, 0xff, 0xff)
