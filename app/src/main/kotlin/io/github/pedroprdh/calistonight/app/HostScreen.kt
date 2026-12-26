@@ -4,9 +4,12 @@ package io.github.pedroprdh.calistonight.app
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.StatusBarManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.drawable.Icon
 import android.hardware.display.DisplayManager
 import android.media.projection.MediaProjectionConfig
 import android.media.projection.MediaProjectionManager
@@ -34,16 +37,19 @@ import io.github.pedroprdh.calistonight.remote.RemoteState
 import io.github.pedroprdh.calistonight.remote.ShizukuLink
 import io.github.pedroprdh.calistonight.service.Diagnostics
 import io.github.pedroprdh.calistonight.service.HostRuntime
+import io.github.pedroprdh.calistonight.service.HostState
+import io.github.pedroprdh.calistonight.service.HostTileService
 import io.github.pedroprdh.calistonight.service.HostStatus
 import io.github.pedroprdh.calistonight.service.VideoSettings
 
 /**
  * Connects the screen to the host. [resumes] changes each time the app comes back to the front,
- * when what the user did in the system settings has to be read again.
+ * when what the user did in the system settings has to be read again; [startRequests] each time
+ * the quick settings tile asks to start the host.
  */
 @Composable
 @SuppressLint("BatteryLife") // A server the user starts has to keep running; this is not on the Play Store.
-fun HostScreen(resumes: Int, theme: ThemeMode, onTheme: (ThemeMode) -> Unit) {
+fun HostScreen(resumes: Int, startRequests: Int, theme: ThemeMode, onTheme: (ThemeMode) -> Unit) {
     val context = LocalContext.current
     val status = rememberHostStatus(context)
     val remote = rememberRemoteState()
@@ -80,6 +86,15 @@ fun HostScreen(resumes: Int, theme: ThemeMode, onTheme: (ThemeMode) -> Unit) {
         if (!localNetworkDenied) askForCapture()
     }
 
+    val start = {
+        val missing = missingPermissions(context)
+        if (missing.isEmpty()) askForCapture() else permissions.launch(missing.toTypedArray())
+    }
+    LaunchedEffect(startRequests) {
+        val state = HostRuntime.status.state
+        if (startRequests > 0 && (state == HostState.STOPPED || state == HostState.FAILED)) start()
+    }
+
     val model = UiModel(
         status = status,
         settings = settings,
@@ -92,17 +107,18 @@ fun HostScreen(resumes: Int, theme: ThemeMode, onTheme: (ThemeMode) -> Unit) {
         localNetworkDenied = localNetworkDenied,
         screenAspect = remember { screenAspect(context) },
         theme = theme,
+        canAddTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
     )
     val actions = UiActions(
-        start = {
-            val missing = missingPermissions(context)
-            if (missing.isEmpty()) askForCapture() else permissions.launch(missing.toTypedArray())
-        },
+        start = start,
         stop = { HostRuntime.stop(context) },
         allowCapture = askForCapture,
         submitPin = { HostRuntime.submitPin(it) },
         cancelPairing = { HostRuntime.cancelPairing() },
         unpairAll = { HostRuntime.unpairAll(context) },
+        unpair = { HostRuntime.unpair(context, it) },
+        disconnect = { HostRuntime.disconnect(context) },
+        addTile = { addTile(context) },
         changeSettings = {
             settings = it
             it.save(context)
@@ -165,6 +181,17 @@ private fun rememberUpdateState(context: Context): UpdateState {
         onDispose { subscription.close() }
     }
     return state
+}
+
+/** Asks the system to put the host's switch in the quick settings; it shows its own dialog. */
+private fun addTile(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    context.getSystemService(StatusBarManager::class.java).requestAddTileService(
+        ComponentName(context, HostTileService::class.java),
+        context.getString(R.string.app_name),
+        Icon.createWithResource(context, io.github.pedroprdh.calistonight.service.R.drawable.ic_stat_host),
+        context.mainExecutor,
+    ) {}
 }
 
 private const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"

@@ -10,4 +10,12 @@
     <string name="channel_capture">Captura detenida</string>
     <string name="capture_lost_title">Se detuvo la captura de pantalla</string>
     <string name="capture_lost_text">Tocá para abrir Calistonight y volver a permitirla.</string>
+    <string name="action_stop">Detener</string>
+    <string name="action_disconnect">Desconectar</string>
+    <string name="notification_streaming">Transmitiendo a %1$s</string>
+    <string name="notification_figures">%1$d FPS · %2$s Mbps</string>
+    <string name="tile_label">Calistonight</string>
+    <string name="tile_off">Apagado</string>
+    <string name="tile_on">Encendido</string>
+    <string name="tile_streaming">Transmitiendo</string>
 </resources>

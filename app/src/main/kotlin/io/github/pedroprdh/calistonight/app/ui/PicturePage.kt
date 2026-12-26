@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.pedroprdh.calistonight.app.ui
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.material3.Switch
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -151,15 +154,47 @@ private fun LimitsCard(model: UiModel, actions: UiActions) {
         Choice(stringResource(R.string.max_bitrate_mbps), listOf(0, 5, 10, 20, 40), settings.maxMbps, {
             if (it == 0) auto else "$it"
         }) { actions.changeSettings(settings.copy(maxMbps = it)) }
-        val h264 = stringResource(R.string.codec_h264_only)
-        Choice(stringResource(R.string.codec), listOf(true, false), settings.hevc, {
-            if (it) auto else h264
+        val experimental = stringResource(R.string.codec_experimental)
+        Choice(stringResource(R.string.codec), listOf(false, true), settings.hevc, {
+            if (it) experimental else "H.264"
         }) { actions.changeSettings(settings.copy(hevc = it)) }
+        if (settings.hevc) {
+            Text(
+                stringResource(R.string.codec_experimental_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Toggle(R.string.adaptive_bitrate, R.string.adaptive_bitrate_note, settings.adaptiveBitrate) {
+            actions.changeSettings(settings.copy(adaptiveBitrate = it))
+        }
+        Toggle(R.string.encrypt_video, R.string.encrypt_video_note, settings.encrypt) {
+            actions.changeSettings(settings.copy(encrypt = it))
+        }
         Text(
             stringResource(R.string.video_note),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+@Composable
+private fun Toggle(title: Int, note: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
+            Text(
+                stringResource(note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

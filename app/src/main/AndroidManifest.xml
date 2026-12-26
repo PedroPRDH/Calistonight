@@ -22,6 +22,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- What the quick settings tile opens to start the host; other apps cannot. -->
+        <activity-alias
+            android:name=".StartHostActivity"
+            android:exported="false"
+            android:targetActivity=".MainActivity" />
         <receiver
             android:name=".InstallReceiver"
             android:exported="false" />

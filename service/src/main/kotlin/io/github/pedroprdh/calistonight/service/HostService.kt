@@ -33,6 +33,8 @@ import io.github.pedroprdh.calistonight.remote.RemoteControl
 import io.github.pedroprdh.calistonight.remote.ScreenShape
 import io.github.pedroprdh.calistonight.remote.ShizukuLink
 import io.github.pedroprdh.calistonight.stream.StreamServer
+import io.github.pedroprdh.calistonight.stream.StreamStats
+import io.github.pedroprdh.calistonight.stream.VideoCodec
 import java.net.Inet4Address
 import java.net.NetworkInterface
 import java.util.concurrent.Executors
@@ -72,6 +74,7 @@ class HostService : Service() {
                     settings.maxMbps * 1000,
                     settings.picture,
                     settings.hevc,
+                    settings.adaptiveBitrate,
                 )
             },
             resizer = object : ScreenResizer {
@@ -103,6 +106,17 @@ class HostService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // The buttons of the notification.
+        when (intent?.action) {
+            ACTION_STOP -> {
+                stopSelf()
+                return START_NOT_STICKY
+            }
+            ACTION_DISCONNECT -> {
+                lifecycle.execute { stream?.cancel() }
+                return START_STICKY
+            }
+        }
         val consent = intent?.consent()
         val resultCode = intent?.getIntExtra(EXTRA_RESULT_CODE, 0) ?: 0
         if (consent != null) capturing = true
@@ -131,11 +145,40 @@ class HostService : Service() {
     private fun enterForeground() {
         var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         if (capturing) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
-        startForeground(
-            NOTIFICATION_SERVER,
-            notification(CHANNEL_SERVER, getString(R.string.server_title), getString(R.string.server_text)),
-            types,
+        startForeground(NOTIFICATION_SERVER, serverNotification(), types)
+    }
+
+    /** The notification that stays while the host is on, with what can be done from it. */
+    private fun serverNotification(): Notification {
+        val status = HostRuntime.status
+        val client = status.streamingTo
+        val figures = status.stream?.takeIf { VideoSettings.load(this).showInfo }?.let {
+            getString(R.string.notification_figures, it.fps, "%.1f".format(it.kbps / 1000.0))
+        }
+        val text = when {
+            client == null -> getString(R.string.server_text)
+            figures == null -> getString(R.string.notification_streaming, client)
+            else -> getString(R.string.notification_streaming, client) + " · " + figures
+        }
+        val builder = builder(CHANNEL_SERVER, getString(R.string.server_title), text)
+            .setOnlyAlertOnce(true)
+        if (client != null) builder.addAction(action(R.string.action_disconnect, ACTION_DISCONNECT))
+        return builder.addAction(action(R.string.action_stop, ACTION_STOP)).build()
+    }
+
+    private fun action(title: Int, action: String): Notification.Action {
+        val intent = PendingIntent.getService(
+            this,
+            0,
+            Intent(this, HostService::class.java).setAction(action),
+            PendingIntent.FLAG_IMMUTABLE,
         )
+        return Notification.Action.Builder(null, getString(title), intent).build()
+    }
+
+    /** Only while the host runs: after stopping, this would bring the notification back. */
+    private fun updateServerNotification() {
+        if (server != null) notifications.notify(NOTIFICATION_SERVER, serverNotification())
     }
 
     @Suppress("DEPRECATION") // The typed getter is broken on Android 13.
@@ -156,11 +199,13 @@ class HostService : Service() {
             val streaming = StreamServer(
                 screen,
                 ScreenAudioSource(applicationContext, screen::currentProjection, Diagnostics::log),
-                input = RemoteControl(applicationContext) { VideoSettings.load(applicationContext).picture },
+                input = RemoteControl(applicationContext, screen::cropShift) { VideoSettings.load(applicationContext).picture },
                 log = Diagnostics::log,
                 onSessionChanged = { client ->
                     lifecycle.execute { setStreamingTo(client?.hostAddress) }
                 },
+                encryptVideo = { VideoSettings.load(applicationContext).encrypt },
+                onStats = { stats -> lifecycle.execute { showStats(stats) } },
             )
             streaming.start()
             stream = streaming
@@ -292,7 +337,26 @@ class HostService : Service() {
                 .createWifiLock(mode, "$TAG:stream")
                 .apply { acquire() }
         }
-        HostRuntime.update { it.copy(streamingTo = client) }
+        HostRuntime.update { it.copy(streamingTo = client, stream = null) }
+        updateServerNotification()
+    }
+
+    private fun showStats(stats: StreamStats) {
+        if (HostRuntime.status.streamingTo == null) return
+        val info = StreamInfo(
+            stats.width,
+            stats.height,
+            stats.codec == VideoCodec.HEVC,
+            stats.fps,
+            stats.kbps,
+            stats.encrypted,
+            stats.bitratePercent,
+            stats.repairedFrames,
+            stats.lostFrames,
+        )
+        HostRuntime.update { it.copy(stream = info) }
+        // The figures change every second; the notification only shows them if asked to.
+        if (VideoSettings.load(this).showInfo) updateServerNotification()
     }
 
     /** Only the app can ask for the capture again, so bring the user to it. */
@@ -343,7 +407,10 @@ class HostService : Service() {
         }
     }
 
-    private fun notification(channel: String, title: String, text: String): Notification {
+    private fun notification(channel: String, title: String, text: String): Notification =
+        builder(channel, title, text).build()
+
+    private fun builder(channel: String, title: String, text: String): Notification.Builder {
         val builder = Notification.Builder(this, channel)
             .setSmallIcon(R.drawable.ic_stat_host)
             .setContentTitle(title)
@@ -352,7 +419,7 @@ class HostService : Service() {
             builder.setContentIntent(PendingIntent.getActivity(this, 0, launch, PendingIntent.FLAG_IMMUTABLE))
             builder.setAutoCancel(channel == CHANNEL_CAPTURE)
         }
-        return builder.build()
+        return builder
     }
 
     private fun localAddresses(): List<String> = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
@@ -364,6 +431,8 @@ class HostService : Service() {
     internal companion object {
         const val EXTRA_RESULT_CODE = "resultCode"
         const val EXTRA_CONSENT = "consent"
+        const val ACTION_STOP = "io.github.pedroprdh.calistonight.STOP"
+        const val ACTION_DISCONNECT = "io.github.pedroprdh.calistonight.DISCONNECT"
         private const val TAG = "Calistonight"
         private const val CHANNEL_SERVER = "server"
         private const val CHANNEL_PAIRING = "pairing"

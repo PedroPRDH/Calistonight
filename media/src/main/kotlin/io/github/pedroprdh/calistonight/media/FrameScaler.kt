@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.pedroprdh.calistonight.media
 
+import android.graphics.Rect
 import android.graphics.SurfaceTexture
 import android.opengl.EGL14
 import android.opengl.EGLConfig
@@ -12,12 +13,15 @@ import android.opengl.GLES11Ext
 import android.opengl.GLES20
 import android.os.Handler
 import android.os.HandlerThread
+import android.os.SystemClock
 import android.view.Surface
+import io.github.pedroprdh.calistonight.input.CropCentering
 import io.github.pedroprdh.calistonight.input.PictureMode
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 import kotlin.math.roundToInt
 
 /**
@@ -31,6 +35,9 @@ internal class FrameScaler(
     private var sourceWidth: Int,
     private var sourceHeight: Int,
     private val mode: PictureMode,
+    /** What the camera cutout takes from each edge of the screen. */
+    private var cutout: Rect,
+    private val log: (String) -> Unit,
 ) {
     private val thread = HandlerThread("screen-scaler").apply { start() }
     private val handler = Handler(thread.looper)
@@ -48,6 +55,19 @@ internal class FrameScaler(
     lateinit var input: Surface
         private set
 
+    /** How far the crop is centred from the middle of the screen, in screen pixels. */
+    @Volatile
+    var shift = 0 to 0
+        private set
+
+    private var proposed: Pair<Int, Int>? = null
+    private var sampledAt = 0L
+    private var sampleFramebuffer = 0
+    private var sampleTexture = 0
+    private var sampleHorizontal = true
+    private val samples = ByteBuffer.allocateDirect(SAMPLES * LINES * 4).order(ByteOrder.nativeOrder())
+    private val sampler = Runnable { findCentre() }
+
     init {
         val setUp = FutureTask { setUp() }
         handler.post(setUp)
@@ -59,13 +79,36 @@ internal class FrameScaler(
         }
     }
 
-    /** The screen changed, as when the tablet is turned. */
+    /**
+     * The screen changed, as when a phone is turned. Returns once [input] has the new size, so
+     * that whatever draws on it can be resized next.
+     */
     fun setSourceSize(width: Int, height: Int) {
-        handler.post {
-            if (closed) return@post
+        shift = 0 to 0
+        val resize = FutureTask {
+            if (closed) return@FutureTask
             sourceWidth = width
             sourceHeight = height
             texture?.setDefaultBufferSize(width, height)
+            // The last frame has the old shape and would be cut in the wrong places.
+            hasFrame = false
+        }
+        handler.post(resize)
+        try {
+            resize.get(1, TimeUnit.SECONDS)
+        } catch (e: TimeoutException) {
+            // The scaler is stuck; the stream will report it.
+        }
+    }
+
+    /** The cutout moved to another edge, as when a phone is turned the other way round. */
+    fun setCutout(insets: Rect) {
+        handler.post {
+            if (closed || insets == cutout) return@post
+            cutout = insets
+            shift = 0 to 0
+            proposed = null
+            draw(newFrame = false)
         }
     }
 
@@ -77,6 +120,7 @@ internal class FrameScaler(
     fun close() {
         handler.post {
             closed = true
+            handler.removeCallbacks(sampler)
             texture?.release()
             if (::input.isInitialized) input.release()
             if (display != EGL14.EGL_NO_DISPLAY) {
@@ -147,22 +191,111 @@ internal class FrameScaler(
             source.updateTexImage()
             source.getTransformMatrix(transform)
             hasFrame = true
+            if (mode == PictureMode.CROP) {
+                // Soon, but not for every frame: reading pixels back is not free.
+                handler.removeCallbacks(sampler)
+                handler.postDelayed(sampler, maxOf(0, sampledAt + SAMPLE_EVERY_MS - SystemClock.uptimeMillis()))
+            }
         }
         if (!hasFrame) return
 
         var width = outputWidth
         var height = outputHeight
+        var x = 0
+        var y = 0
         if (mode == PictureMode.CROP) {
             // A viewport larger than the surface: what falls outside is cut off.
             val scale = maxOf(outputWidth.toFloat() / sourceWidth, outputHeight.toFloat() / sourceHeight)
             width = (sourceWidth * scale).roundToInt()
             height = (sourceHeight * scale).roundToInt()
+            val (right, down) = shift
+            // Never so far that the edge of the screen comes into the picture. GL counts upwards.
+            x = ((outputWidth - width) / 2 - (right * scale).roundToInt()).coerceIn(minOf(0, outputWidth - width), 0)
+            y = ((outputHeight - height) / 2 + (down * scale).roundToInt()).coerceIn(minOf(0, outputHeight - height), 0)
         }
-        GLES20.glViewport((outputWidth - width) / 2, (outputHeight - height) / 2, width, height)
+        GLES20.glViewport(x, y, width, height)
         GLES20.glUniformMatrix4fv(transformLocation, 1, false, transform, 0)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
         EGLExt.eglPresentationTimeANDROID(display, target, if (newFrame) source.timestamp else System.nanoTime())
         EGL14.eglSwapBuffers(display, target)
+    }
+
+    /** Looks at what is black in the last frame, and moves the crop if that says so. */
+    private fun findCentre() {
+        if (closed || !hasFrame) return
+        sampledAt = SystemClock.uptimeMillis()
+        val horizontal = sourceWidth.toLong() * outputHeight > sourceHeight.toLong() * outputWidth
+        val before = if (horizontal) cutout.left else cutout.top
+        val after = if (horizontal) cutout.right else cutout.bottom
+        if (before == after) return // no cutout on this axis: the middle is the middle
+
+        val length = if (horizontal) sourceWidth else sourceHeight
+        val (black, blackAtEnd) = blackEdges(horizontal)
+        val found = CropCentering.shift(
+            black * length / SAMPLES,
+            blackAtEnd * length / SAMPLES,
+            before,
+            after,
+            length,
+        )
+        val wanted = found?.let { if (horizontal) it to 0 else 0 to it }
+        if (wanted == null || wanted == shift) {
+            proposed = null
+        } else if (wanted != proposed) {
+            // Once may be a passing picture; ask again.
+            proposed = wanted
+            handler.postDelayed(sampler, SAMPLE_EVERY_MS)
+        } else {
+            proposed = null
+            shift = wanted
+            log("crop centred ${found} pixels from the middle of the screen")
+            draw(newFrame = false)
+        }
+    }
+
+    /** @return how many of [SAMPLES] lines across the cut axis are black at its start and at its end. */
+    private fun blackEdges(horizontal: Boolean): Pair<Int, Int> {
+        val width = if (horizontal) SAMPLES else LINES
+        val height = if (horizontal) LINES else SAMPLES
+        if (sampleFramebuffer == 0 || sampleHorizontal != horizontal) createSampleBuffer(width, height)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sampleFramebuffer)
+        GLES20.glViewport(0, 0, width, height)
+        GLES20.glUniformMatrix4fv(transformLocation, 1, false, transform, 0)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        samples.position(0)
+        GLES20.glReadPixels(0, 0, width, height, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, samples)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, 0)
+
+        fun black(line: Int): Boolean = (0 until LINES).all { other ->
+            val at = 4 * if (horizontal) other * width + line else line * width + other
+            (0 until 3).all { (samples.get(at + it).toInt() and 0xFF) < BLACK }
+        }
+        var low = 0
+        while (low < SAMPLES && black(low)) low++
+        var high = 0
+        while (high < SAMPLES && black(SAMPLES - 1 - high)) high++
+        // Rows come bottom first, so the top of the screen is at the high end.
+        return if (horizontal) low to high else high to low
+    }
+
+    private fun createSampleBuffer(width: Int, height: Int) {
+        val names = IntArray(1)
+        if (sampleFramebuffer == 0) {
+            GLES20.glGenFramebuffers(1, names, 0)
+            sampleFramebuffer = names[0]
+            GLES20.glGenTextures(1, names, 0)
+            sampleTexture = names[0]
+        }
+        sampleHorizontal = width > height
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, sampleTexture)
+        GLES20.glTexImage2D(
+            GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, width, height, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null,
+        )
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_NEAREST)
+        GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, sampleFramebuffer)
+        GLES20.glFramebufferTexture2D(
+            GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, sampleTexture, 0,
+        )
     }
 
     private fun program(): Int {
@@ -190,6 +323,10 @@ internal class FrameScaler(
 
     private companion object {
         const val EGL_RECORDABLE_ANDROID = 0x3142
+        const val SAMPLES = 480
+        const val LINES = 24
+        const val SAMPLE_EVERY_MS = 300L
+        const val BLACK = 16
 
         const val VERTEX = """
             attribute vec4 aPosition;

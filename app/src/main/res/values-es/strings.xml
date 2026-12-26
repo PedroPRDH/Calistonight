@@ -66,7 +66,6 @@
     <string name="diagnostics_share">Compartir informe de diagnóstico</string>
     <string name="diagnostics_note">Si algo falla, mandalo. Incluye nombres de equipos e IP locales, ninguna clave.</string>
     <string name="codec">Códec</string>
-    <string name="codec_h264_only">Solo H.264</string>
     <string name="nav_home">Inicio</string>
     <string name="nav_picture">Imagen</string>
     <string name="nav_system">Sistema</string>
@@ -95,4 +94,29 @@
     <string name="theme_system">Como el equipo</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
+    <string name="stream_heading">Transmisión</string>
+    <string name="stream_show_info">Mostrar información de la transmisión</string>
+    <string name="stream_waiting">Esperando los primeros datos…</string>
+    <string name="stream_video">Video</string>
+    <string name="stream_fps">Cuadros por segundo</string>
+    <string name="stream_bitrate">Se envía</string>
+    <string name="stream_reduced">Calidad reducida por la red</string>
+    <string name="stream_network">Red</string>
+    <string name="stream_no_losses">Sin pérdidas</string>
+    <string name="stream_losses">%1$d cuadros reparados, %2$d perdidos</string>
+    <string name="stream_encryption">Cifrado del video</string>
+    <string name="stream_encrypted">Cifrado</string>
+    <string name="stream_plain">Sin cifrar</string>
+    <string name="stream_disconnect">Desconectar</string>
+    <string name="paired_id">Identificador %1$s</string>
+    <string name="unpair_one_confirm">¿Olvidar %1$s (%2$s)? Tendrá que emparejarse de nuevo.</string>
+    <string name="codec_experimental">Auto (experimental)</string>
+    <string name="codec_experimental_note">Puede usar HEVC, que en algunos equipos deja la pantalla en negro. Si pasa, volvé a H.264.</string>
+    <string name="adaptive_bitrate">Bitrate adaptativo</string>
+    <string name="adaptive_bitrate_note">Baja la calidad si la red pierde datos y la recupera después.</string>
+    <string name="encrypt_video">Cifrar el video</string>
+    <string name="encrypt_video_note">Desactivalo solo si el equipo que recibe va lento.</string>
+    <string name="tile_heading">Acceso rápido</string>
+    <string name="tile_note">Un botón en los ajustes rápidos para encender y apagar el servidor.</string>
+    <string name="tile_add">Agregar a ajustes rápidos</string>
 </resources>
