@@ -19,6 +19,7 @@ import kotlin.concurrent.thread
  *
  * Options: --data DIR  --name NAME  --pin 1234 (answer automatically)  --http-port N  --https-port N
  * --record FILE (frames sent)  --input FILE (input received)  --drop-every N (lose every Nth media packet)
+ * --video plain (do not ask for encrypted video)
  * Streaming needs the native libraries in java.library.path (tools/interop/run.sh builds them).
  */
 fun main(args: Array<String>) {
@@ -54,6 +55,7 @@ fun main(args: Array<String>) {
         },
         log = ::println,
         datagramFilter = { dropEvery <= 0 || ++datagrams % dropEvery != 0 },
+        encryptVideo = { options["--video"] != "plain" },
     )
     val launcher = try {
         stream.start()

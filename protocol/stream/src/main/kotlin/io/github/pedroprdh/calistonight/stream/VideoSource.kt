@@ -34,6 +34,12 @@ interface VideoSource {
     /** Whether clients may ask for HEVC; H.264 is always possible. Any thread. */
     fun offersHevc(): Boolean = false
 
+    /** Whether the bitrate should follow what the network can carry. */
+    fun adaptsBitrate(): Boolean = false
+
+    /** Encodes at [percent] of the bitrate it started with. Any thread, also when stopped. */
+    fun setBitratePercent(percent: Int) {}
+
     /** Starts producing frames into [sink], the first one a key frame. */
     fun start(config: VideoConfig, sink: FrameSink)
 

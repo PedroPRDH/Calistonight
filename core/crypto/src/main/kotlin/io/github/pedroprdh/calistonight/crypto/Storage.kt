@@ -88,6 +88,14 @@ class PairedClients(private val directory: File, private val onChange: () -> Uni
         }
         .sortedBy { it.name }
 
+    /** Forgets one client; [fingerprint] is as [list] gives it. */
+    @Synchronized
+    fun remove(fingerprint: String) {
+        val files = directory.listFiles().orEmpty()
+        files.filter { it.name == "$fingerprint.pem" || it.name == "$fingerprint.name" }.forEach { it.delete() }
+        onChange()
+    }
+
     @Synchronized
     fun removeAll() {
         directory.listFiles()?.forEach { it.delete() }

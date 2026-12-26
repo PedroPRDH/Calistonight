@@ -67,7 +67,6 @@
     <string name="diagnostics_share">Share diagnostic report</string>
     <string name="diagnostics_note">If something fails, send it. It includes device names and local IP addresses, no keys.</string>
     <string name="codec">Codec</string>
-    <string name="codec_h264_only">H.264 only</string>
     <string name="nav_home">Home</string>
     <string name="nav_picture">Picture</string>
     <string name="nav_system">System</string>
@@ -96,4 +95,29 @@
     <string name="theme_system">Same as the device</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="stream_heading">Stream</string>
+    <string name="stream_show_info">Show stream information</string>
+    <string name="stream_waiting">Waiting for the first figures…</string>
+    <string name="stream_video">Video</string>
+    <string name="stream_fps">Frames per second</string>
+    <string name="stream_bitrate">Sending</string>
+    <string name="stream_reduced">Quality lowered for the network</string>
+    <string name="stream_network">Network</string>
+    <string name="stream_no_losses">No losses</string>
+    <string name="stream_losses">Repaired: %1$d · lost: %2$d</string>
+    <string name="stream_encryption">Video encryption</string>
+    <string name="stream_encrypted">Encrypted</string>
+    <string name="stream_plain">Not encrypted</string>
+    <string name="stream_disconnect">Disconnect</string>
+    <string name="paired_id">ID %1$s</string>
+    <string name="unpair_one_confirm">Forget %1$s (%2$s)? It will have to pair again.</string>
+    <string name="codec_experimental">Auto (experimental)</string>
+    <string name="codec_experimental_note">May use HEVC, which shows a black picture on some devices. If so, go back to H.264.</string>
+    <string name="adaptive_bitrate">Adaptive bitrate</string>
+    <string name="adaptive_bitrate_note">Lowers quality while the network loses data, then raises it back.</string>
+    <string name="encrypt_video">Encrypt the video</string>
+    <string name="encrypt_video_note">Turn off only if the receiving device struggles.</string>
+    <string name="tile_heading">Quick access</string>
+    <string name="tile_note">A button in the quick settings to turn the server on and off.</string>
+    <string name="tile_add">Add to quick settings</string>
 </resources>

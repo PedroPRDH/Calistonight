@@ -31,6 +31,27 @@ class InputTest {
     }
 
     @Test
+    fun centresTheCropWhereTheAppCentredItsPicture() {
+        // A 2400×1080 phone with a camera taking 80 pixels on the left; a 16:9 crop keeps 1920.
+        fun shift(before: Int, after: Int) = CropCentering.shift(before, after, 80, 0, 2400)
+        assertEquals(40, shift(280, 200)) // a video centred clear of the camera
+        assertEquals(40, shift(80, 0)) // an app filling what is left
+        assertEquals(0, shift(240, 240)) // a video centred on the whole screen
+        assertEquals(0, shift(0, 0))
+        assertNull(shift(700, 200)) // a scene dark on one side says nothing
+        assertNull(shift(2400, 2400))
+        // The phone turned the other way round.
+        assertEquals(-40, CropCentering.shift(200, 280, 0, 80, 2400))
+    }
+
+    @Test
+    fun touchesFollowAShiftedCrop() {
+        val mapping = ScreenMapping(1920, 1080, 2400, 1080, PictureMode.CROP, shiftX = 40)
+        assertEquals(1240f, mapping.x(0.5f), 1f)
+        assertEquals(280f, mapping.x(0f), 1f)
+    }
+
+    @Test
     fun shapesTheScreenLikeThePicture() {
         assertEquals(3200 to 1800, shapedScreenSize(3200, 2136, 1920, 1080))
         // A panel that is natural in portrait.

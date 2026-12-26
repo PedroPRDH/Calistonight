@@ -45,7 +45,12 @@ tools/interop/ C     empareja y transmite con el código oficial de moonlight-co
   volver a conectar.
 - Resolución, FPS y bitrate los pide el cliente; los ajustes del host son topes.
 - El cliente ya reserva el 20 % del bitrate para FEC: lo que pide para video se usa tal cual.
-- Video sin cifrar por ahora. El audio se cifra (AES-CBC) si el cliente lo pide.
+- El host pide cifrar el video (AES-GCM, IV con contador y marca `V`); el audio se cifra (AES-CBC) si el
+  cliente lo pide.
+- Bitrate adaptativo: `BitrateController` baja un porcentaje según los informes de pérdida (0x5502) y los
+  pedidos de cuadro clave, y lo recupera de a poco.
+- «Ampliar» en pantallas con recorte de cámara: se mide el negro en los bordes para saber si la app centró
+  su imagen en toda la pantalla o esquivando la cámara.
 - Opus con bitrate constante: la FEC de audio (4+2) exige paquetes del mismo tamaño. Se usa libopus porque
   el codificador de Android no deja elegir cuadros de 5 ms.
 - Entrada: un UserService de Shizuku inyecta toques y teclas; mouse relativo y mandos son dispositivos UHID

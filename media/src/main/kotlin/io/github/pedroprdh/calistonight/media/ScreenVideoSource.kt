@@ -5,6 +5,7 @@ package io.github.pedroprdh.calistonight.media
 
 import android.content.Context
 import android.graphics.Point
+import android.graphics.Rect
 import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
@@ -32,7 +33,9 @@ data class VideoLimits(
     val maxFps: Int = 0,
     val maxBitrateKbps: Int = 0,
     val picture: PictureMode = PictureMode.FIT,
-    val allowHevc: Boolean = true,
+    val allowHevc: Boolean = false,
+    /** Lower the bitrate while the network is losing video. */
+    val adaptiveBitrate: Boolean = true,
 )
 
 /** Changes the shape of the screen for [PictureMode.RESIZE]. */
@@ -57,7 +60,14 @@ class ScreenVideoSource(
     private val onFailure: () -> Unit,
     private val log: (String) -> Unit,
 ) : VideoSource {
-    private class Encoder(val codec: MediaCodec, val surface: Surface, val width: Int, val height: Int) {
+    private class Encoder(
+        val codec: MediaCodec,
+        val surface: Surface,
+        val width: Int,
+        val height: Int,
+        /** What the encoder was configured with. */
+        val bitsPerSecond: Int,
+    ) {
         @Volatile var active = true
         var thread: Thread? = null
 
@@ -104,10 +114,21 @@ class ScreenVideoSource(
             synchronized(lock) {
                 val scaler = encoder?.scaler ?: return
                 val size = currentScreenSize()
-                if (size == screenSize) return
+                val cutout = currentCutout()
+                if (size == screenSize) {
+                    // Turned end over end: the same shape, with the cutout on the other side.
+                    scaler.setCutout(cutout)
+                    return
+                }
                 screenSize = size
+                // Buffers of the new size first, and the surface attached again so that the
+                // system sizes what it draws to them.
+                display?.surface = null
                 scaler.setSourceSize(size.x, size.y)
+                scaler.setCutout(cutout)
                 display?.resize(size.x, size.y, dpi)
+                display?.surface = scaler.input
+                log("screen turned: ${size.x}x${size.y}")
             }
         }
     }
@@ -116,6 +137,13 @@ class ScreenVideoSource(
         @Suppress("DEPRECATION")
         displays.getDisplay(Display.DEFAULT_DISPLAY).getRealSize(it)
     }
+
+    private fun currentCutout(): Rect = displays.getDisplay(Display.DEFAULT_DISPLAY).cutout
+        ?.let { Rect(it.safeInsetLeft, it.safeInsetTop, it.safeInsetRight, it.safeInsetBottom) }
+        ?: Rect()
+
+    /** How far from the middle of the screen the picture is being cropped, in screen pixels. */
+    fun cropShift(): Pair<Int, Int> = synchronized(lock) { encoder?.scaler?.shift ?: (0 to 0) }
 
     /** Takes ownership of [granted]. [onLost] runs on the main thread if the system ends it. */
     fun attach(granted: MediaProjection, onLost: () -> Unit) {
@@ -178,8 +206,9 @@ class ScreenVideoSource(
                 if (settings.picture == PictureMode.STRETCH || settings.picture == PictureMode.CROP) {
                     // The display takes the screen's shape, so nothing adds bars before scaling.
                     screenSize = currentScreenSize()
-                    created.scaler =
-                        FrameScaler(created.surface, width, height, screenSize.x, screenSize.y, settings.picture)
+                    created.scaler = FrameScaler(
+                        created.surface, width, height, screenSize.x, screenSize.y, settings.picture, currentCutout(), log,
+                    )
                     width = screenSize.x
                     height = screenSize.y
                 }
@@ -230,6 +259,20 @@ class ScreenVideoSource(
         }
     }
 
+    override fun adaptsBitrate(): Boolean = limits().adaptiveBitrate
+
+    override fun setBitratePercent(percent: Int) {
+        synchronized(lock) {
+            val current = encoder ?: return
+            val bits = (current.bitsPerSecond.toLong() * percent / 100).toInt()
+            try {
+                current.codec.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bits) })
+            } catch (e: IllegalStateException) {
+                log("cannot change the bitrate: $e")
+            }
+        }
+    }
+
     override fun stop() {
         val old = synchronized(lock) {
             val current = encoder ?: return
@@ -269,7 +312,7 @@ class ScreenVideoSource(
                 val surface = codec.createInputSurface()
                 codec.start()
                 log("encoder ${codec.name}: ${width}x$height, $fps fps, $bitrate kbit/s")
-                return Encoder(codec, surface, width, height)
+                return Encoder(codec, surface, width, height, bitrate * 1000)
             } catch (e: RuntimeException) {
                 codec.release()
                 // Some encoders reject the optional keys; try again without them.

@@ -13,8 +13,17 @@ data class VideoSettings(
     val maxFps: Int = 0,
     val maxMbps: Int = 0,
     val picture: PictureMode = PictureMode.FIT,
-    /** Clients may use HEVC, which looks better at the same bitrate. */
-    val hevc: Boolean = true,
+    /**
+     * Clients may use HEVC, which looks better at the same bitrate. Off unless asked for:
+     * on some devices it shows a black picture.
+     */
+    val hevc: Boolean = false,
+    /** Video travels encrypted to clients that can decrypt it. */
+    val encrypt: Boolean = true,
+    /** Less bitrate while the network is losing video. */
+    val adaptiveBitrate: Boolean = true,
+    /** Figures about the stream, on screen and in the notification. */
+    val showInfo: Boolean = false,
 ) {
     fun save(context: Context) {
         preferences(context).edit()
@@ -23,6 +32,9 @@ data class VideoSettings(
             .putInt(MBPS, maxMbps)
             .putString(PICTURE, picture.name)
             .putBoolean(HEVC, hevc)
+            .putBoolean(ENCRYPT, encrypt)
+            .putBoolean(ADAPTIVE, adaptiveBitrate)
+            .putBoolean(INFO, showInfo)
             .apply()
     }
 
@@ -31,11 +43,24 @@ data class VideoSettings(
         private const val FPS = "maxFps"
         private const val MBPS = "maxMbps"
         private const val PICTURE = "picture"
-        private const val HEVC = "hevc"
+        // A new key: what was saved under the old one was the old default, not a choice.
+        private const val HEVC = "hevcExperimental"
+        private const val ENCRYPT = "encrypt"
+        private const val ADAPTIVE = "adaptiveBitrate"
+        private const val INFO = "showInfo"
 
         fun load(context: Context): VideoSettings = preferences(context).let {
-            val picture = PictureMode.entries.find { mode -> mode.name == it.getString(PICTURE, null) }
-            VideoSettings(it.getInt(HEIGHT, 0), it.getInt(FPS, 0), it.getInt(MBPS, 0), picture ?: PictureMode.FIT, it.getBoolean(HEVC, true))
+            VideoSettings(
+                maxHeight = it.getInt(HEIGHT, 0),
+                maxFps = it.getInt(FPS, 0),
+                maxMbps = it.getInt(MBPS, 0),
+                picture = PictureMode.entries.find { mode -> mode.name == it.getString(PICTURE, null) }
+                    ?: PictureMode.FIT,
+                hevc = it.getBoolean(HEVC, false),
+                encrypt = it.getBoolean(ENCRYPT, true),
+                adaptiveBitrate = it.getBoolean(ADAPTIVE, true),
+                showInfo = it.getBoolean(INFO, false),
+            )
         }
 
         private fun preferences(context: Context) =

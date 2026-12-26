@@ -39,9 +39,15 @@ está permitida. En HyperOS/MIUI conviene además poner la batería de Calistoni
 
 ## Códec
 
-Calistonight ofrece HEVC (H.265) además de H.264 si la tablet tiene codificador HEVC por hardware. Se ve mejor
-con el mismo ancho de banda, y Moonlight lo elige solo cuando el equipo que recibe lo soporta. Si algo falla,
-en la sección *Video* elegí **Solo H.264**.
+Por defecto se transmite en H.264. En *Límites de video*, **Auto (experimental)** permite además HEVC (H.265),
+que se ve mejor con el mismo ancho de banda, pero en algunos equipos deja la pantalla en negro.
+
+## La transmisión
+
+- **Cifrado:** el video viaja cifrado (AES-GCM) a los clientes que lo soportan.
+- **Bitrate adaptativo:** si la red pierde datos, baja la calidad y después la recupera.
+- Mientras transmite, la pantalla principal permite **desconectar** y, si querés, ver resolución, FPS, Mbps y pérdidas.
+- La notificación tiene los botones **Detener** y **Desconectar**, y hay un acceso para los ajustes rápidos.
 
 ## Imagen y barras negras
 
@@ -52,7 +58,7 @@ negras van dentro del video. En Calistonight, sección *Imagen*:
 | --- | --- |
 | Con barras | La pantalla entera, tal cual (predeterminado). |
 | Estirar | Ocupa todo, deformando un poco. |
-| Ampliar | Ocupa todo sin deformar, recortando bordes. |
+| Ampliar | Ocupa todo sin deformar, recortando bordes. Sigue a la imagen si una app esquiva el agujero de la cámara. |
 | Adaptar la tablet | La tablet toma la forma del video mientras transmite (con Shizuku). |
 
 El cambio se aplica al volver a iniciar la transmisión. Si algo deja la tablet con otro tamaño de pantalla,

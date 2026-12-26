@@ -73,6 +73,7 @@ run_case() { # name host-pin client-pin key-type expectation [frames minimum dro
         host_options=(--record "$case_dir/sent.bin" --drop-every "$8" --input "$case_dir/input.txt")
         client_options=("$6" "$case_dir/received.bin" "$9")
     fi
+    [[ -n ${VIDEO:-} ]] && host_options+=(--video "$VIDEO")
 
     # DEVHOST may be a command with arguments, so it is split on purpose.
     # shellcheck disable=SC2086
@@ -112,6 +113,21 @@ run_case() { # name host-pin client-pin key-type expectation [frames minimum dro
         [[ $9 == surround ]] && channels=6
         python3 -I "$root/tools/interop/check_audio.py" "$case_dir/received.bin.pcm" "$channels"
         python3 -I "$root/tools/interop/check_input.py" "$case_dir/input.txt"
+        local started="video started, encrypted"
+        [[ ${VIDEO:-} == plain ]] && started="video started$"
+        expect_in_log "$log" "$started"
+        # With packets being dropped, the client's loss reports must reach the host.
+        if (($8 > 0)); then
+            expect_in_log "$log" "the client is losing packets"
+        fi
+    fi
+}
+
+expect_in_log() { # log pattern
+    if ! grep -q "$2" "$1"; then
+        echo "the host log lacks '$2':"
+        cat "$1"
+        exit 1
     fi
 }
 
@@ -164,5 +180,6 @@ run_case "streaming" 1357 1357 rsa ok 240 200 0 stereo
 run_case "streaming with 4% packet loss, encrypted audio" 2468 2468 rsa ok 240 200 25 encrypted
 run_case "streaming with 5.1 audio" 1122 1122 rsa ok 240 200 0 surround
 run_case "streaming HEVC" 3344 3344 rsa ok 240 200 0 hevc
+VIDEO=plain run_case "streaming with video not encrypted, 4% packet loss" 5566 5566 rsa ok 240 200 25 stereo
 reconnect_case
 echo "interop: all cases passed"

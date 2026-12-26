@@ -5,6 +5,7 @@ import io.github.pedroprdh.calistonight.app.Release
 import io.github.pedroprdh.calistonight.app.UpdateState
 import io.github.pedroprdh.calistonight.remote.RemoteState
 import io.github.pedroprdh.calistonight.service.HostStatus
+import io.github.pedroprdh.calistonight.service.PairedDevice
 import io.github.pedroprdh.calistonight.service.VideoSettings
 
 /** Light or dark, or whatever the device is set to. */
@@ -24,6 +25,8 @@ data class UiModel(
     /** Long side over short side of this device's screen. */
     val screenAspect: Float = 1.5f,
     val theme: ThemeMode = ThemeMode.SYSTEM,
+    /** The system can be asked to add the quick settings tile. */
+    val canAddTile: Boolean = false,
 )
 
 /** Everything the user can do on it. */
@@ -34,6 +37,9 @@ class UiActions(
     val submitPin: (String) -> Unit = {},
     val cancelPairing: () -> Unit = {},
     val unpairAll: () -> Unit = {},
+    val unpair: (PairedDevice) -> Unit = {},
+    val disconnect: () -> Unit = {},
+    val addTile: () -> Unit = {},
     val changeSettings: (VideoSettings) -> Unit = {},
     val getShizuku: () -> Unit = {},
     val openShizuku: () -> Unit = {},

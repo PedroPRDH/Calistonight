@@ -14,17 +14,34 @@ enum class Discovery { PENDING, ANNOUNCED, FAILED }
 
 data class PinPrompt(val deviceName: String, val address: String)
 
+data class PairedDevice(val id: String, val name: String)
+
+/** Figures about the stream in progress, over the last second. */
+data class StreamInfo(
+    val width: Int,
+    val height: Int,
+    val hevc: Boolean,
+    val fps: Int,
+    val kbps: Int,
+    val encrypted: Boolean,
+    /** Of the bitrate asked for; below 100 while the network is losing video. */
+    val bitratePercent: Int,
+    val repairedFrames: Int,
+    val lostFrames: Int,
+)
+
 data class HostStatus(
     val state: HostState = HostState.STOPPED,
     val hostName: String = "",
     val addresses: List<String> = emptyList(),
     val discovery: Discovery = Discovery.PENDING,
     val pinPrompt: PinPrompt? = null,
-    val pairedDevices: List<String> = emptyList(),
+    val pairedDevices: List<PairedDevice> = emptyList(),
     val error: String? = null,
     val captureAllowed: Boolean = false,
     /** Address of the client being streamed to. */
     val streamingTo: String? = null,
+    val stream: StreamInfo? = null,
 )
 
 /** What the UI sees of the host service. Both live in the same process. */
@@ -71,9 +88,16 @@ object HostRuntime {
 
     fun unpairAll(context: Context) = clients(context).removeAll()
 
+    fun unpair(context: Context, device: PairedDevice) = clients(context).remove(device.id)
+
+    /** Ends the stream in progress; the host stays on. */
+    fun disconnect(context: Context) {
+        context.startService(Intent(context, HostService::class.java).setAction(HostService.ACTION_DISCONNECT))
+    }
+
     fun refreshPairedDevices(context: Context) {
-        val names = clients(context).list().map { it.name }
-        update { it.copy(pairedDevices = names) }
+        val devices = clients(context).list().map { PairedDevice(it.fingerprint, it.name) }
+        update { it.copy(pairedDevices = devices) }
     }
 
     internal fun directory(context: Context) = File(context.filesDir, "host")

@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -21,6 +22,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +37,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -43,6 +46,7 @@ import io.github.pedroprdh.calistonight.app.UpdateState
 import io.github.pedroprdh.calistonight.remote.RemoteState
 import io.github.pedroprdh.calistonight.service.Discovery
 import io.github.pedroprdh.calistonight.service.HostState
+import io.github.pedroprdh.calistonight.service.PairedDevice
 
 /** How the host is doing, and what is still missing to use it. */
 @Composable
@@ -55,6 +59,7 @@ fun HomePage(model: UiModel, actions: UiActions) {
                 UpdateStatus(model.update, actions)
             }
             StatusCard(model, actions)
+            if (model.status.streamingTo != null) StreamCard(model, actions)
         },
         // In one column the guide comes right after the status, where a new user looks.
         second = {
@@ -251,31 +256,119 @@ private fun Step(
     }
 }
 
+/** The stream in progress: its figures if the user wants them, and a way to end it. */
 @Composable
-private fun PairedCard(devices: List<String>, actions: UiActions) {
-    var confirming by remember { mutableStateOf(false) }
+private fun StreamCard(model: UiModel, actions: UiActions) {
+    val settings = model.settings
+    Section(title = stringResource(R.string.stream_heading)) {
+        Row(
+            modifier = Modifier.toggleable(
+                value = settings.showInfo,
+                role = Role.Switch,
+                onValueChange = { actions.changeSettings(settings.copy(showInfo = it)) },
+            ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.stream_show_info), modifier = Modifier.weight(1f))
+            Switch(checked = settings.showInfo, onCheckedChange = null)
+        }
+        if (settings.showInfo) {
+            val info = model.status.stream
+            if (info == null) {
+                Text(stringResource(R.string.stream_waiting), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                Figure(R.string.stream_video, "${info.width}×${info.height} · ${if (info.hevc) "HEVC" else "H.264"}")
+                Figure(R.string.stream_fps, "${info.fps}")
+                Figure(R.string.stream_bitrate, "%.1f Mbps".format(info.kbps / 1000.0))
+                if (info.bitratePercent < 100) {
+                    Figure(R.string.stream_reduced, "${info.bitratePercent} %")
+                }
+                Figure(
+                    R.string.stream_network,
+                    if (info.repairedFrames == 0 && info.lostFrames == 0) {
+                        stringResource(R.string.stream_no_losses)
+                    } else {
+                        stringResource(R.string.stream_losses, info.repairedFrames, info.lostFrames)
+                    },
+                )
+                Figure(
+                    R.string.stream_encryption,
+                    stringResource(if (info.encrypted) R.string.stream_encrypted else R.string.stream_plain),
+                )
+            }
+        }
+        FilledTonalButton(onClick = actions.disconnect) { Text(stringResource(R.string.stream_disconnect)) }
+    }
+}
+
+@Composable
+private fun Figure(label: Int, value: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            stringResource(label),
+            modifier = Modifier.weight(1f),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(value, textAlign = TextAlign.End)
+    }
+}
+
+@Composable
+private fun PairedCard(devices: List<PairedDevice>, actions: UiActions) {
+    // The one device to forget, or all of them.
+    var forgetting by remember { mutableStateOf<PairedDevice?>(null) }
+    var forgettingAll by remember { mutableStateOf(false) }
     Section(title = stringResource(R.string.paired_heading)) {
         if (devices.isEmpty()) {
             Text(stringResource(R.string.paired_none))
         } else {
-            devices.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) }
-            TextButton(onClick = { confirming = true }) { Text(stringResource(R.string.unpair_all)) }
+            devices.forEach { device ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(device.name, style = MaterialTheme.typography.bodyLarge)
+                        // Moonlight often sends the same name from every device.
+                        Text(
+                            stringResource(R.string.paired_id, device.id.take(6).uppercase()),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = { forgetting = device }) { Text(stringResource(R.string.unpair_confirm_yes)) }
+                }
+            }
+            if (devices.size > 1) {
+                TextButton(onClick = { forgettingAll = true }) { Text(stringResource(R.string.unpair_all)) }
+            }
         }
     }
-    if (confirming) {
+    val one = forgetting
+    if (one != null || forgettingAll) {
+        val dismiss = {
+            forgetting = null
+            forgettingAll = false
+        }
         AlertDialog(
-            onDismissRequest = { confirming = false },
-            text = { Text(stringResource(R.string.unpair_confirm)) },
+            onDismissRequest = dismiss,
+            text = {
+                Text(
+                    if (one != null) {
+                        stringResource(R.string.unpair_one_confirm, one.name, one.id.take(6).uppercase())
+                    } else {
+                        stringResource(R.string.unpair_confirm)
+                    },
+                )
+            },
             confirmButton = {
                 Button(
                     onClick = {
-                        confirming = false
-                        actions.unpairAll()
+                        if (one != null) actions.unpair(one) else actions.unpairAll()
+                        dismiss()
                     },
                 ) { Text(stringResource(R.string.unpair_confirm_yes)) }
             },
             dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.pin_cancel)) }
+                TextButton(onClick = dismiss) { Text(stringResource(R.string.pin_cancel)) }
             },
         )
     }
