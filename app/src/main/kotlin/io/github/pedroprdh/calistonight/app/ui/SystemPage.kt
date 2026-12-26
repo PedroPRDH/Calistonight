@@ -22,6 +22,9 @@ fun SystemPage(model: UiModel, actions: UiActions) {
         title = stringResource(R.string.nav_system),
         action = { ThemeButton(model, actions) },
         first = {
+            Section(title = stringResource(R.string.launch_heading)) {
+                Toggle(R.string.auto_start, R.string.auto_start_note, model.autoStart, actions.changeAutoStart)
+            }
             Section(title = stringResource(R.string.remote_heading)) {
                 Text(stringResource(model.remote.description()))
                 RemoteButton(model.remote, actions)

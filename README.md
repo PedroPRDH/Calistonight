@@ -35,6 +35,10 @@ encendida y las apps que bloquean la captura pueden verse en negro o sin sonido.
 4. Moonlight muestra un PIN: escribilo en Calistonight.
 5. Abrí **Desktop**.
 
+| 1. Iniciar | 2. Emparejar | 3. Listo |
+| --- | --- | --- |
+| <img src="docs/img/inicio-detenido.png" alt="Servidor detenido" width="200"> | <img src="docs/img/emparejar.png" alt="Pedido de PIN" width="200"> | <img src="docs/img/inicio-listo.png" alt="Listo para transmitir" width="200"> |
+
 Android corta la captura cuando se bloquea el equipo; por eso la pantalla queda encendida (atenuada) mientras está
 permitida. En HyperOS/MIUI conviene además poner la batería de Calistonight en «Sin restricciones».
 
@@ -46,6 +50,16 @@ permitida. En HyperOS/MIUI conviene además poner la batería de Calistonight en
 | **Imagen** | Cómo llenar la pantalla, límites de resolución, FPS y bitrate, códec, bitrate adaptativo y cifrado. |
 | **Sistema** | Control remoto, segundo plano, acceso rápido, actualizaciones y diagnóstico. |
 
+| Imagen | Sistema |
+| --- | --- |
+| <img src="docs/img/imagen.png" alt="Pestaña Imagen" width="200"> | <img src="docs/img/sistema.png" alt="Pestaña Sistema" width="200"> |
+
+En una tablet, mientras transmite:
+
+<img src="docs/img/tablet-transmitiendo.png" alt="Tablet transmitiendo, con la información de la transmisión" width="600">
+
+- **Sistema → Iniciar el servidor al abrir la app** (apagado de fábrica) lo enciende solo. Android igual pide permitir la
+  captura de pantalla cada vez.
 - El botón de arriba a la derecha cambia el **tema**: como el equipo, claro u oscuro.
 - Mientras transmite, podés **desconectar** al receptor y activar **Mostrar información de la transmisión**
   (resolución, códec, FPS, Mbps, pérdidas y cifrado).
@@ -109,7 +123,8 @@ Son problemas de Shizuku, no de Calistonight. Según su [guía oficial](https://
 
 - Si la captura se detiene (al bloquear el equipo, por ejemplo), una notificación lleva a permitirla de nuevo.
 - En *Sistema* → *Segundo plano*, tocá **No restringir** para que Android no cierre el servidor.
-- Si el receptor queda en negro, comprobá que el códec sea H.264.
+- Si el receptor queda en negro, comprobá que el códec sea H.264. Para ayudar a resolver HEVC, probalo, compartí el
+  informe de diagnóstico y contá qué equipo recibe.
 - **Sistema → Compartir informe de diagnóstico** reúne los últimos eventos, el último cierre inesperado y cómo
   venía la transmisión (FPS, kbit/s y pérdidas). Incluye nombres de equipos e IP locales; nada sale del equipo si
   no lo compartís.
@@ -161,6 +176,7 @@ clave no va en el repositorio: si se pierde, hay que generar otra y reinstalar l
 
 - [docs/arquitectura.md](docs/arquitectura.md): módulos, puertos, decisiones de diseño y riesgos.
 - [docs/continuar.md](docs/continuar.md): qué está verificado, qué falta y qué sigue.
+- [docs/investigacion.md](docs/investigacion.md): control remoto sin Shizuku, HEVC y lo tomado de otros proyectos.
 - [native/src/main/cpp/enet/VENDORED.md](native/src/main/cpp/enet/VENDORED.md): origen de ENet.
 
 ## Créditos y licencia

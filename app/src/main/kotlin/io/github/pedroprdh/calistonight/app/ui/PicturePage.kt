@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package io.github.pedroprdh.calistonight.app.ui
 
-import androidx.compose.ui.semantics.Role
-import androidx.compose.material3.Switch
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -177,25 +174,6 @@ private fun LimitsCard(model: UiModel, actions: UiActions) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-    }
-}
-
-@Composable
-private fun Toggle(title: Int, note: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(stringResource(title), style = MaterialTheme.typography.titleSmall)
-            Text(
-                stringResource(note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

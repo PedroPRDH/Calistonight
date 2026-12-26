@@ -45,11 +45,18 @@ import io.github.pedroprdh.calistonight.service.VideoSettings
 /**
  * Connects the screen to the host. [resumes] changes each time the app comes back to the front,
  * when what the user did in the system settings has to be read again; [startRequests] each time
- * the quick settings tile asks to start the host.
+ * the host is to be started unasked: by the quick settings tile, or on opening with [autoStart].
  */
 @Composable
 @SuppressLint("BatteryLife") // A server the user starts has to keep running; this is not on the Play Store.
-fun HostScreen(resumes: Int, startRequests: Int, theme: ThemeMode, onTheme: (ThemeMode) -> Unit) {
+fun HostScreen(
+    resumes: Int,
+    startRequests: Int,
+    theme: ThemeMode,
+    autoStart: Boolean,
+    onAutoStart: (Boolean) -> Unit,
+    onTheme: (ThemeMode) -> Unit,
+) {
     val context = LocalContext.current
     val status = rememberHostStatus(context)
     val remote = rememberRemoteState()
@@ -107,6 +114,7 @@ fun HostScreen(resumes: Int, startRequests: Int, theme: ThemeMode, onTheme: (The
         localNetworkDenied = localNetworkDenied,
         screenAspect = remember { screenAspect(context) },
         theme = theme,
+        autoStart = autoStart,
         canAddTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
     )
     val actions = UiActions(
@@ -144,6 +152,7 @@ fun HostScreen(resumes: Int, startRequests: Int, theme: ThemeMode, onTheme: (The
         checkUpdate = { Updater.check(context) },
         install = { Updater.install(context, it) },
         changeTheme = onTheme,
+        changeAutoStart = onAutoStart,
     )
     HostUi(model, actions)
 }

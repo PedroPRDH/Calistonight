@@ -87,6 +87,14 @@ class VideoEncryptionTest {
         assertFalse("an IV must not repeat", first.iv.contentEquals(second.iv))
     }
 
+    @Test
+    fun namesTheNalUnitsOfBothCodecs() {
+        val hevc = byteArrayOf(0, 0, 0, 1, 0x40, 1, 9, 0, 0, 0, 1, 0x42, 1, 0, 0, 1, 0x44, 1, 0, 0, 1, 0x26, 1)
+        assertEquals(listOf(32, 33, 34, 19), nalTypes(VideoCodec.HEVC, hevc))
+        val h264 = byteArrayOf(0, 0, 0, 1, 0x67, 9, 0, 0, 0, 1, 0x68, 9, 0, 0, 1, 0x65, 9)
+        assertEquals(listOf(7, 8, 5), nalTypes(VideoCodec.H264, h264))
+    }
+
     private class Opened(val iv: ByteArray, val frameNumber: ByteArray, val plain: ByteArray)
 
     private fun open(sealed: ByteArray, length: Int): Opened {

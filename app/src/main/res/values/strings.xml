@@ -120,4 +120,7 @@
     <string name="tile_heading">Quick access</string>
     <string name="tile_note">A button in the quick settings to turn the server on and off.</string>
     <string name="tile_add">Add to quick settings</string>
+    <string name="launch_heading">On opening the app</string>
+    <string name="auto_start">Start the server when the app opens</string>
+    <string name="auto_start_note">Android still asks you to allow the screen capture each time.</string>
 </resources>
