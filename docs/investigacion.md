@@ -1,0 +1,42 @@
+# Investigación (26/12/2026)
+
+## Control remoto sin Shizuku
+
+| Vía | Qué permite | Qué cuesta |
+| --- | --- | --- |
+| Servicio de accesibilidad | Toques, deslizamientos, Atrás / Inicio / Recientes y, desde Android 13, escribir en campos de texto. Sin mando ni mouse real (sin puntero flotante ni clic derecho). | Play Protect puede bloquear la instalación de un APK que lo pida si se baja con el navegador; Android 13+ pide habilitar «ajustes restringidos»; con la Protección avanzada de Android 17 no funciona. |
+| Cliente propio de depuración inalámbrica | Lo mismo que Shizuku, sin instalar otra app. | El mismo emparejamiento (opciones de desarrollador) y bastante código. |
+| Root | Todo. | Muy pocos equipos. |
+
+Si se hace la vía de accesibilidad, conviene que sea **un APK aparte y opcional**, para no arriesgar la instalación
+ni las actualizaciones de la app principal. Shizuku sigue siendo la vía completa.
+
+Referencias: [API InputMethod de accesibilidad](https://developer.android.com/reference/android/accessibilityservice/InputMethod),
+[protección contra fraude de Play Protect](https://security.googleblog.com/2024/02/piloting-new-ways-to-protect-Android-users-from%20financial-fraud.html),
+[Android 17 y accesibilidad](https://thehackernews.com/2026/10/android-17-advanced-protection-locks.html).
+
+## HEVC
+
+- Android exige **decodificar** HEVC en teléfonos y tablets, no codificarlo
+  ([CDD 16](https://source.android.com/docs/compatibility/16/android-16-cdd)). La app solo lo ofrece si el equipo
+  tiene codificador por hardware, así que al que transmite no le falta hardware.
+- La causa de la pantalla negra **no está confirmada**: puede ser nuestra transmisión o el decodificador del que
+  recibe. Las pruebas en PC usan cuadros sintéticos; nunca se comprobó la salida HEVC de un codificador real.
+- Desde esta versión los parámetros del códec se toman también del formato de salida (precaución) y el informe de
+  diagnóstico anota los tipos de NAL del primer cuadro clave. En HEVC se esperan parámetros `[32, 33, 34]` y un
+  cuadro con `19`, `20` o `21`.
+- Para seguir hace falta: qué equipo recibe (modelo y cliente Moonlight) y un informe de diagnóstico tras probarlo.
+
+## nanaoniiiii/sunshine
+
+Otro host de Moonlight para Android (GPL-3.0), revisado en el commit `b7a8ac3`. No se copió código.
+
+| Idea | En Calistonight |
+| --- | --- |
+| Si HEVC falla, cortar en vez de seguir en H.264 | Ya es así. |
+| Permiso `INTERACT_ACROSS_USERS_FULL` en el proveedor de Shizuku | Ya está. |
+| Pedir cuadro clave y ajustar el bitrate en la sesión | Ya está. |
+| Probar otros codificadores y tamaños si el predeterminado falla | Pendiente, si algún equipo lo necesita (ya se reduce el tamaño). |
+| `/dev/uinput` como alternativa a `/dev/uhid` | Pendiente, solo si UHID falla en un equipo real. |
+| Apagar el panel mientras transmite; segunda pantalla virtual | Ideas a futuro. |
+| Búfer de audio propio y colas por cliente | No hace falta: hay un solo receptor y el sonido funciona. |

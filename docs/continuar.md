@@ -14,7 +14,7 @@ cámara en la pantalla.
 
 ## Verificado en PC
 
-- 20 tests JVM: emparejamiento (`PairingTest`), entrada y mapeo (`InputTest`), bitrate adaptativo y cifrado de
+- 21 tests JVM: emparejamiento (`PairingTest`), entrada y mapeo (`InputTest`), bitrate adaptativo y cifrado de
   video (`StreamTest`).
 - `tools/interop/run.sh`: el código oficial del cliente empareja, lanza, negocia por RTSP, conecta el control,
   recibe cuadros sintéticos byte por byte (cifrados y sin cifrar, H.264 y HEVC, con 4 % de paquetes perdidos),
@@ -27,13 +27,14 @@ cámara en la pantalla.
 
 ## Problemas conocidos
 
-- HEVC muestra pantalla negra en el equipo del usuario: quedó como opción experimental, apagada. Pendiente
-  investigarlo (pedir informe de diagnóstico y saber qué equipo recibe).
+- HEVC muestra pantalla negra en el equipo del usuario: quedó como opción experimental, apagada. Causa sin
+  confirmar (ver `docs/investigacion.md`): falta el informe de diagnóstico y saber qué equipo recibe.
 - Con Shizuku el usuario no logra emparejar (falla de Shizuku en HyperOS).
 
 ## Sin confirmar en un equipo real
 
 - Todo `remote/`: Shizuku, inyección, UHID en HyperOS, «Adaptar pantalla».
+- Iniciar el servidor al abrir la app.
 - Bitrate adaptativo en una red con pérdidas, acceso de ajustes rápidos, botones de la notificación, olvidar un
   equipo y la información de la transmisión.
 - La notificación de captura detenida, «No restringir» en HyperOS, el cambio de red y el informe de diagnóstico.
@@ -48,18 +49,18 @@ instala con PackageInstaller.
 
 La interfaz (`app/.../ui/`) se dibuja a partir de un `UiModel` sin dependencias del sistema. Para revisarla se
 usó Compose Preview Screenshot Testing en una rama temporal de CI (`interfaz-capturas`). Esa rama nunca se
-fusiona en `main`.
+fusiona en `main`. Las del README están en `docs/img/`.
 
 ## Sigue
 
 1. Probar el control remoto cuando Shizuku funcione: toques, mouse relativo y absoluto, teclado (con ñ y
    acentos) y mando.
-2. Investigar la pantalla negra con HEVC.
+2. Pantalla negra con HEVC, con el informe de diagnóstico.
 3. Con informes de diagnóstico reales, ajustar lo que falle: latencia, fluidez, temperatura.
 
 ## Ideas
 
-Vibración del mando y presión del lápiz.
+Vibración del mando y presión del lápiz. Control básico por accesibilidad en un APK aparte, si se pide.
 
 ## Limitaciones conocidas
 
