@@ -103,7 +103,7 @@
     <string name="stream_reduced">Calidad reducida por la red</string>
     <string name="stream_network">Red</string>
     <string name="stream_no_losses">Sin pérdidas</string>
-    <string name="stream_losses">%1$d cuadros reparados, %2$d perdidos</string>
+    <string name="stream_losses">Reparados: %1$d · perdidos: %2$d</string>
     <string name="stream_encryption">Cifrado del video</string>
     <string name="stream_encrypted">Cifrado</string>
     <string name="stream_plain">Sin cifrar</string>
