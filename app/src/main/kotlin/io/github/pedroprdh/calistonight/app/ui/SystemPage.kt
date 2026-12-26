@@ -40,6 +40,10 @@ fun SystemPage(model: UiModel, actions: UiActions) {
             }
         },
         second = {
+            if (model.canAddTile) Section(title = stringResource(R.string.tile_heading)) {
+                Text(stringResource(R.string.tile_note))
+                FilledTonalButton(onClick = actions.addTile) { Text(stringResource(R.string.tile_add)) }
+            }
             Section(title = stringResource(R.string.updates_heading)) {
                 Text(stringResource(R.string.version, model.version))
                 UpdateStatus(model.update, actions)

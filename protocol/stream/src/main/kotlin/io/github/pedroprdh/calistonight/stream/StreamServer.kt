@@ -37,6 +37,21 @@ data class StreamPorts(
     val audio: Int = 48000,
 )
 
+/** How a stream is going, over the last second. */
+data class StreamStats(
+    val width: Int,
+    val height: Int,
+    val codec: VideoCodec,
+    val fps: Int,
+    val kbps: Int,
+    val encrypted: Boolean,
+    /** Of the requested bitrate; below 100 while the network is losing video. */
+    val bitratePercent: Int,
+    /** Frames since the stream started that arrived damaged: repaired or not. */
+    val repairedFrames: Int,
+    val lostFrames: Int,
+)
+
 /**
  * The streaming side of the host: RTSP handshake, encrypted control channel and video packets,
  * for one client at a time. Sockets stay open from [start] to [close]; a session exists from
@@ -55,6 +70,10 @@ class StreamServer(
     private val onSessionChanged: (client: InetAddress?) -> Unit = {},
     /** Lets tests lose packets. */
     private val datagramFilter: () -> Boolean = { true },
+    /** Whether to ask clients to take the video encrypted. Read at each new stream. */
+    private val encryptVideo: () -> Boolean = { true },
+    /** Once a second while video is being sent. Called on the control thread. */
+    private val onStats: (StreamStats) -> Unit = {},
 ) : LaunchHandler, Closeable {
     private class Session(val client: InetAddress, key: ByteArray, val keyId: Int) {
         val key = SecretKeySpec(key, "AES")
@@ -70,6 +89,12 @@ class StreamServer(
         @Volatile var audioPeer: InetSocketAddress? = null
         var audioStarted = false // guarded by lock
         var encoder: OpusEncoder? = null // media thread only
+        @Volatile var offersVideoEncryption = false
+        @Volatile var videoEncryption: VideoEncryption? = null
+        var bitrate: BitrateController? = null // control thread only, like the three below
+        var repairedFrames = 0
+        var lostFrames = 0
+        var lastRepaired = -1
         var controlPeer = 0L // control thread only
         var inputStarted = false // control thread only
 
@@ -81,6 +106,9 @@ class StreamServer(
         var reportedFrames = 0
         var reportedBytes = 0L
         var reportedKeyFrames = 0
+        var statsAt = 0L
+        var statsFrames = 0
+        var statsBytes = 0L
     }
 
     private val lock = Any()
@@ -219,12 +247,7 @@ class StreamServer(
         var body = ""
         when (request.method) {
             "OPTIONS" -> Unit
-            "DESCRIBE" -> body = "a=x-ss-general.featureFlags:$PEN_TOUCH_EVENTS\r\n" +
-                "a=x-ss-general.encryptionSupported:${ENCRYPT_CONTROL or ENCRYPT_AUDIO}\r\n" +
-                "a=x-ss-general.encryptionRequested:$ENCRYPT_CONTROL\r\n" +
-                AudioLayout.ALL.joinToString("") { "a=fmtp:97 surround-params=${it.surroundParams}\r\n" } +
-                // How GameStream says HEVC is on offer: the start of a VPS.
-                (if (video.offersHevc()) "sprop-parameter-sets=AAAAAU\r\n" else "")
+            "DESCRIBE" -> body = describe(current)
             "SETUP" -> {
                 // e.g. streamid=control/13/0
                 val type = request.target.substringAfter('=', "").substringBefore('/')
@@ -253,6 +276,9 @@ class StreamServer(
                 } else {
                     current.announcement = announcement
                     current.crypto.version2 = announcement.encryptionFlags and ENCRYPT_CONTROL != 0
+                    if (current.offersVideoEncryption && announcement.encryptionFlags and ENCRYPT_VIDEO != 0) {
+                        current.videoEncryption = VideoEncryption(current.key)
+                    }
                     log("client asks for ${announcement.video}, packet size ${announcement.packetSize}")
                 }
             }
@@ -272,6 +298,18 @@ class StreamServer(
             flush()
         }
         // The client reads until the connection closes.
+    }
+
+    private fun describe(current: Session): String {
+        // Requested, not just supported: clients that can decrypt then do it without being told to.
+        current.offersVideoEncryption = encryptVideo()
+        val videoFlag = if (current.offersVideoEncryption) ENCRYPT_VIDEO else 0
+        return "a=x-ss-general.featureFlags:$PEN_TOUCH_EVENTS\r\n" +
+            "a=x-ss-general.encryptionSupported:${ENCRYPT_CONTROL or ENCRYPT_AUDIO or videoFlag}\r\n" +
+            "a=x-ss-general.encryptionRequested:${ENCRYPT_CONTROL or videoFlag}\r\n" +
+            AudioLayout.ALL.joinToString("") { "a=fmtp:97 surround-params=${it.surroundParams}\r\n" } +
+            // How GameStream says HEVC is on offer: the start of a VPS.
+            (if (video.offersHevc()) "sprop-parameter-sets=AAAAAU\r\n" else "")
     }
 
     // ---- Video ----
@@ -315,7 +353,7 @@ class StreamServer(
             if (session !== current) return@runOnMediaThread
             try {
                 video.start(announcement.video, sink)
-                log("video started")
+                log(if (current.videoEncryption != null) "video started, encrypted" else "video started")
             } catch (e: Exception) {
                 log("cannot start the video: $e")
                 end(current, "video failed", notifyClient = true)
@@ -332,8 +370,15 @@ class StreamServer(
         val sent = synchronized(packetizer) {
             packetizer.packetize(frame) { buffer, offset, length ->
                 if (!datagramFilter()) return@packetize
+                val encryption = current.videoEncryption
+                val datagram = if (encryption == null) {
+                    DatagramPacket(buffer, offset, length, peer)
+                } else {
+                    val sealed = encryption.seal(buffer, offset, length)
+                    DatagramPacket(sealed, length + VideoEncryption.OVERHEAD, peer)
+                }
                 try {
-                    socket.send(DatagramPacket(buffer, offset, length, peer))
+                    socket.send(datagram)
                 } catch (e: IOException) {
                     failed = true
                 }
@@ -486,30 +531,85 @@ class StreamServer(
         }
     }
 
-    /** Every few seconds, how the stream is going: what to look at when it stutters. */
+    /** Lets the bitrate follow the network, and tells how the stream is going. */
     private fun report(current: Session) {
-        val now = System.nanoTime()
         val frames = current.framesSent
-        if (current.reportedAt == 0L) {
-            if (frames > 0) {
-                current.reportedAt = now
-                current.reportedFrames = frames
-                current.reportedBytes = current.bytesSent
-            }
+        if (frames == 0) return
+        val now = System.nanoTime()
+        val bytes = current.bytesSent
+        if (current.statsAt == 0L) {
+            current.statsAt = now
+            current.statsFrames = frames
+            current.statsBytes = bytes
+            current.reportedAt = now
+            current.reportedFrames = frames
+            current.reportedBytes = bytes
+            if (video.adaptsBitrate()) current.bitrate = BitrateController(now)
             return
         }
+        current.bitrate?.update(now, frames)?.let { percent ->
+            log("using $percent% of the requested bitrate")
+            video.setBitratePercent(percent)
+        }
+
+        val sinceStats = now - current.statsAt
+        if (sinceStats >= STATS_NANOS) {
+            val config = current.announcement?.video ?: return
+            val seconds = sinceStats / 1e9
+            onStats(
+                StreamStats(
+                    config.width,
+                    config.height,
+                    config.codec,
+                    ((frames - current.statsFrames) / seconds).roundToInt(),
+                    ((bytes - current.statsBytes) * 8 / seconds / 1000).roundToInt(),
+                    current.videoEncryption != null,
+                    current.bitrate?.percent ?: 100,
+                    current.repairedFrames,
+                    current.lostFrames,
+                ),
+            )
+            current.statsAt = now
+            current.statsFrames = frames
+            current.statsBytes = bytes
+        }
+
+        // Every few seconds, for the log: what to look at when it stutters.
         val elapsed = now - current.reportedAt
         if (elapsed < REPORT_NANOS) return
         val seconds = elapsed / 1e9
-        val bytes = current.bytesSent
         val fps = ((frames - current.reportedFrames) / seconds).roundToInt()
         val kbits = ((bytes - current.reportedBytes) * 8 / seconds / 1000).roundToInt()
         val asked = current.keyFramesAsked - current.reportedKeyFrames
-        log("sending $fps fps, $kbits kbit/s, $asked key frames asked for")
+        log(
+            "sending $fps fps, $kbits kbit/s, $asked key frames asked for, " +
+                "${current.repairedFrames} frames repaired and ${current.lostFrames} lost so far",
+        )
         current.reportedAt = now
         current.reportedFrames = frames
         current.reportedBytes = bytes
         current.reportedKeyFrames = current.keyFramesAsked
+    }
+
+    /** What the client says, big-endian, about a block that arrived with packets missing. */
+    private fun receiveLossReport(current: Session, message: ByteArray) {
+        if (message.size < 4 + LOSS_REPORT) return
+        val report = ByteBuffer.wrap(message, 4, message.size - 4).slice()
+        val frame = report.getInt(0)
+        fun count(at: Int) = report.getShort(at).toInt() and 0xFFFF
+        val expected = count(10)
+        val received = count(14) + count(16) // data and parity
+        if (received < expected) {
+            current.lostFrames++
+            current.bitrate?.onLostFrame()
+        } else {
+            if (frame != current.lastRepaired) {
+                if (current.repairedFrames == 0) log("the client is losing packets")
+                current.lastRepaired = frame
+                current.repairedFrames++
+            }
+            current.bitrate?.onRepairedFrame(frame)
+        }
     }
 
     private fun acceptControl(enet: EnetHost, current: Session?) {
@@ -537,9 +637,11 @@ class StreamServer(
         when (ByteBuffer.wrap(message).order(ByteOrder.LITTLE_ENDIAN).getShort(0).toInt()) {
             REQUEST_IDR, INVALIDATE_REFERENCES -> {
                 current.keyFramesAsked++
+                current.bitrate?.onLostFrame()
                 video.requestKeyFrame()
             }
             TERMINATION -> end(current, "the client quit", notifyClient = false)
+            FRAME_FEC_STATUS -> receiveLossReport(current, message)
             INPUT_DATA -> {
                 if (!current.inputStarted || message.size <= 4) return
                 val event = InputParser.parse(message, 4, message.size - 4) ?: return
@@ -571,6 +673,7 @@ class StreamServer(
         const val ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
         const val PEN_TOUCH_EVENTS = 0x01
         const val ENCRYPT_CONTROL = 0x01
+        const val ENCRYPT_VIDEO = 0x02
         const val ENCRYPT_AUDIO = 0x04
         const val SAMPLES_PER_MS = 48
         const val SESSION_ID_FLAG = 0x02
@@ -578,9 +681,12 @@ class StreamServer(
         const val INVALIDATE_REFERENCES = 0x0301
         const val INPUT_DATA = 0x0206
         const val TERMINATION = 0x0109
+        const val FRAME_FEC_STATUS = 0x5502
+        const val LOSS_REPORT = 21
         const val GRACEFUL_TERMINATION = 0x80030023.toInt()
         const val PACKETS_PER_BURST = 64
         const val BURST_PAUSE_NANOS = 1_000_000L
+        val STATS_NANOS = TimeUnit.SECONDS.toNanos(1)
         val REPORT_NANOS = TimeUnit.SECONDS.toNanos(10)
         val CONNECT_TIMEOUT_NANOS = TimeUnit.SECONDS.toNanos(20)
         val random = SecureRandom()

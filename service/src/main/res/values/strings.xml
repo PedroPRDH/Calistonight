@@ -10,4 +10,12 @@
     <string name="channel_capture">Screen capture stopped</string>
     <string name="capture_lost_title">Screen capture stopped</string>
     <string name="capture_lost_text">Tap to open Calistonight and allow it again.</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="notification_streaming">Streaming to %1$s</string>
+    <string name="notification_figures">%1$d FPS · %2$s Mbps</string>
+    <string name="tile_label">Calistonight</string>
+    <string name="tile_off">Off</string>
+    <string name="tile_on">On</string>
+    <string name="tile_streaming">Streaming</string>
 </resources>

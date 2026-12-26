@@ -24,20 +24,31 @@ Equipo de prueba: Xiaomi Pad 8 (3200×2136, 3:2; Snapdragon 8s Gen 4; HyperOS 3)
   25/12/2026 con capturas de tablet y teléfono hechas con Compose Preview Screenshot Testing en una rama
   temporal de CI; ese andamiaje no quedó en `main`.
 
+- El usuario confirmó el actualizador, y el silencio de la tablet bajando su volumen (25/12/2026).
+- Cifrado de video: el cliente oficial lo descifra y recibe los cuadros byte por byte, con pérdidas y sin ellas.
+
+## Problemas conocidos
+
+- HEVC muestra pantalla negra en el equipo del usuario: quedó como opción experimental, apagada. Pendiente
+  investigarlo (pedir informe de diagnóstico y saber qué equipo recibe).
+- Con Shizuku el usuario no logra emparejar (falla de Shizuku en HyperOS).
+
 ## Sin verificar
+
+- El centrado de «Ampliar» junto al agujero de la cámara (`CropCentering`), en un teléfono real.
+- En un equipo real: bitrate adaptativo, acceso de ajustes rápidos, botones de la notificación.
 
 - La interfaz nueva en un equipo real (tablet y teléfono).
 - Todo `remote/` en un equipo real: Shizuku, inyección, UHID en HyperOS.
 - Cada modo de imagen por separado, y girando la tablet.
 - La fase 5 en la tablet: la notificación de captura detenida, «No restringir» en HyperOS, el cambio de red
   y el informe de diagnóstico.
-- HEVC en la tablet: el codificador real y cómo se ve en el receptor.
 - Cuánto tarda cada cuadro, fluidez a 60 FPS y consumo.
 
 ## Actualizador
 
 La app consulta el último release de GitHub (etiqueta `v<versionCode>`, archivo `calistonight.apk`) e
-instala con PackageInstaller. Sin probar en un equipo real.
+instala con PackageInstaller. Funciona (confirmado por el usuario).
 
 ## Sigue
 
@@ -46,6 +57,6 @@ instala con PackageInstaller. Sin probar en un equipo real.
 
 ## Limitaciones conocidas
 
-- H.264 y HEVC de 8 bits (sin AV1 ni HDR). Sin vibración ni sensores del mando. Lápiz tratado como un toque. Sin control de bitrate adaptativo.
+- H.264 y HEVC de 8 bits (sin AV1 ni HDR). Sin vibración ni sensores del mando. Lápiz tratado como un toque.
 - En el modo predeterminado, la imagen 3:2 de la tablet lleva barras negras en una transmisión 16:9.
 - Sin los secretos de firma, el APK de CI usa una clave distinta en cada compilación y no se actualiza encima.

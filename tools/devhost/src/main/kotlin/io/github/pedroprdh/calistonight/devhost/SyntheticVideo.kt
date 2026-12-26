@@ -30,6 +30,8 @@ class SyntheticVideo(record: File?) : VideoSource {
 
     override fun offersHevc(): Boolean = true
 
+    override fun adaptsBitrate(): Boolean = true
+
     override fun start(config: VideoConfig, sink: FrameSink) {
         hevc = config.codec == VideoCodec.HEVC
         running = true

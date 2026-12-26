@@ -31,7 +31,12 @@ import io.github.pedroprdh.calistonight.input.Uhid
  * devices, so Android shows a pointer and games see a real controller. A client in absolute
  * mouse mode has no use for a second pointer: its left button touches the screen instead.
  */
-class RemoteControl(context: Context, private val picture: () -> PictureMode) : InputSink {
+class RemoteControl(
+    context: Context,
+    /** Where a cropped picture is centred, from the middle of the screen. */
+    private val cropShift: () -> Pair<Int, Int>,
+    private val picture: () -> PictureMode,
+) : InputSink {
     private class Finger(val id: Int, var x: Float, var y: Float, var pressure: Float, val stylus: Boolean)
 
     private val displays = context.getSystemService(DisplayManager::class.java)
@@ -122,7 +127,8 @@ class RemoteControl(context: Context, private val picture: () -> PictureMode) : 
         // The whole panel in its current rotation, which is what injected positions refer to.
         @Suppress("DEPRECATION")
         displays.getDisplay(Display.DEFAULT_DISPLAY).getRealSize(size)
-        return ScreenMapping(streamWidth, streamHeight, size.x, size.y, mode)
+        val (shiftX, shiftY) = if (mode == PictureMode.CROP) cropShift() else 0 to 0
+        return ScreenMapping(streamWidth, streamHeight, size.x, size.y, mode, shiftX, shiftY)
     }
 
     private fun moveTo(service: IInputService, event: RemoteEvent.MousePosition) {

@@ -23,6 +23,9 @@ class ScreenMapping(
     private val screenWidth: Int,
     private val screenHeight: Int,
     mode: PictureMode = PictureMode.FIT,
+    /** How far from the middle of the screen the picture is centred, in screen pixels. */
+    shiftX: Int = 0,
+    shiftY: Int = 0,
 ) {
     // Picture pixels per screen pixel.
     private val scaleX: Float
@@ -41,8 +44,8 @@ class ScreenMapping(
         scaleY = uniform ?: vertical
     }
 
-    private val left = (streamWidth - screenWidth * scaleX) / 2
-    private val top = (streamHeight - screenHeight * scaleY) / 2
+    private val left = (streamWidth - screenWidth * scaleX) / 2 - shiftX * scaleX
+    private val top = (streamHeight - screenHeight * scaleY) / 2 - shiftY * scaleY
 
     /** [x] and [y] go from 0 to 1 across the picture; points on the bars stick to the edge. */
     fun x(x: Float): Float = ((x * streamWidth - left) / scaleX).coerceIn(0f, screenWidth - 1f)

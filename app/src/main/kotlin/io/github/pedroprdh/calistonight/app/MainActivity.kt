@@ -2,6 +2,7 @@
 package io.github.pedroprdh.calistonight.app
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,11 +19,16 @@ import io.github.pedroprdh.calistonight.app.ui.CalistonightTheme
 import io.github.pedroprdh.calistonight.app.ui.ThemeMode
 import io.github.pedroprdh.calistonight.service.Diagnostics
 import io.github.pedroprdh.calistonight.service.HostRuntime
+import io.github.pedroprdh.calistonight.service.HostTileService
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Diagnostics.install(applicationContext)
+        // Not again when the activity is rebuilt, or reopened from the recent apps.
+        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            readStartRequest(intent)
+        }
         val preferences = getSharedPreferences("ui", Context.MODE_PRIVATE)
         var theme by mutableStateOf(
             ThemeMode.entries.find { it.name == preferences.getString(THEME, null) } ?: ThemeMode.SYSTEM,
@@ -42,7 +48,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
             CalistonightTheme(dark) {
-                HostScreen(resumes, theme) {
+                HostScreen(resumes, startRequests, theme) {
                     theme = it
                     preferences.edit().putString(THEME, it.name).apply()
                 }
@@ -51,6 +57,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private var resumes by mutableIntStateOf(0)
+    private var startRequests by mutableIntStateOf(0)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        readStartRequest(intent)
+    }
+
+    private fun readStartRequest(intent: Intent) {
+        if (intent.component?.className == HostTileService.START_ACTIVITY) startRequests++
+    }
 
     override fun onResume() {
         super.onResume()
