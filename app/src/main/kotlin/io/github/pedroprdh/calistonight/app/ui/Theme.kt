@@ -8,20 +8,19 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-// The night sky of the icon: indigo. The amber of its star only accents the light theme;
-// on dark backgrounds it clashed, so there the accents are a light blue.
+// The night sky of the icon: indigo, with light blue accents in both themes.
 // "tertiaryContainer" is for notices, such as a new version.
 private val Light = lightColorScheme(
     primary = Color(0xFF3B47A8),
     onPrimary = Color(0xFFFFFFFF),
     primaryContainer = Color(0xFFDFE0FF),
     onPrimaryContainer = Color(0xFF0A1366),
-    secondary = Color(0xFF7A5900),
+    secondary = Color(0xFF2F5DA8),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFFFDF9C),
-    onSecondaryContainer = Color(0xFF261A00),
-    tertiaryContainer = Color(0xFFFFDF9C),
-    onTertiaryContainer = Color(0xFF261A00),
+    secondaryContainer = Color(0xFFCFE4FF),
+    onSecondaryContainer = Color(0xFF001D36),
+    tertiaryContainer = Color(0xFFCFE4FF),
+    onTertiaryContainer = Color(0xFF001D36),
     background = Color(0xFFF8F7FD),
     onBackground = Color(0xFF1A1B23),
     surface = Color(0xFFF8F7FD),
