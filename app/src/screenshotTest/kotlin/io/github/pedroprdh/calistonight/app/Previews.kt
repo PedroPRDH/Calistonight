@@ -135,3 +135,8 @@ fun PhoneLimits() = Shown(streaming.copy(settings = VideoSettings(hevc = true)),
 @Preview(name = "tablet-system-tile", device = TABLET, locale = "es", uiMode = UI_MODE_NIGHT_YES)
 @Composable
 fun TabletTile() = Shown(streaming, Tab.SYSTEM)
+
+@PreviewTest
+@Preview(name = "phone-codec-large-font", device = "spec:width=360dp,height=1700dp,dpi=320", locale = "es", fontScale = 1.3f, uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun PhoneCodec() = Shown(ready.copy(screenAspect = 2.22f), Tab.PICTURE)
