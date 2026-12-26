@@ -39,7 +39,7 @@ está permitida. En HyperOS/MIUI conviene además poner la batería de Calistoni
 
 ## Códec
 
-Por defecto se transmite en H.264. En *Límites de video*, **Auto (experimental)** permite además HEVC (H.265),
+Por defecto se transmite en H.264. En *Límites de video*, **Experimental** permite además HEVC (H.265),
 que se ve mejor con el mismo ancho de banda, pero en algunos equipos deja la pantalla en negro.
 
 ## La transmisión
