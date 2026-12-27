@@ -46,6 +46,8 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
   rendimiento de Moonlight (tiempo de decodificación y cuadros perdidos).
 - Después de probar HEVC (27/12/2026) el Chromecast quedó trabado y hubo que desenchufarlo. La causa sigue sin
   confirmar; H.264 queda como opción recomendada.
+- El usuario probó la opción Experimental con Moonlight en un Galaxy S22 Ultra (27/12/2026) y funciona bien. Si
+  negoció HEVC (no se vio el informe), el problema es propio del Chromecast.
 
 ## AV1
 
