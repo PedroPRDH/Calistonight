@@ -127,4 +127,7 @@
     <string name="heat_card_title">El equipo está caliente</string>
     <string name="heat_card_lowered">La transmisión queda en 30 fps y con menos bitrate hasta que se enfríe.</string>
     <string name="heat_card_kept">Dejalo enfriar. La calidad no baja porque esa opción está apagada.</string>
+    <bool name="show_release_notes">true</bool>
+    <string name="notes_more">Ver todos los cambios</string>
+    <string name="notes_less">Ver menos</string>
 </resources>

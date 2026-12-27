@@ -136,7 +136,7 @@ Son problemas de Shizuku, no de Calistonight. Según su [guía oficial](https://
 ## Actualizaciones
 
 Al abrirse, la app consulta en GitHub si hay una versión nueva; se instala con **Actualizar** y Android pide
-confirmación. Si tenías instalada una versión firmada con otra clave, desinstalala primero y volvé a emparejar.
+confirmación. La tarjeta muestra qué cambió en la versión nueva. Si tenías instalada una versión firmada con otra clave, desinstalala primero y volvé a emparejar.
 
 ## Estado
 

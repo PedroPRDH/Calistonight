@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.os.SystemClock
 import android.util.Log
 import org.json.JSONObject
 import java.io.IOException
@@ -14,7 +15,13 @@ import java.net.URL
 import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.concurrent.thread
 
-data class Release(val versionCode: Long, val versionName: String, val apkUrl: String)
+data class Release(
+    val versionCode: Long,
+    val versionName: String,
+    val apkUrl: String,
+    /** What changed, as written for the release. May be empty. */
+    val notes: String = "",
+)
 
 sealed interface UpdateState {
     data object Idle : UpdateState
@@ -37,9 +44,13 @@ object Updater {
     private const val LATEST = "https://api.github.com/repos/PedroPRDH/Calistonight/releases/latest"
     private const val APK_NAME = "calistonight.apk"
 
+    // How old an answer may be before opening the app asks again.
+    private const val STALE_AFTER_MILLIS = 60 * 60 * 1000L
+
     private val listeners = CopyOnWriteArraySet<() -> Unit>()
     private var sessionId = -1
     private var installing: Release? = null
+    private var checkedAt = 0L // guarded by this
 
     @Volatile
     var state: UpdateState = UpdateState.Idle
@@ -61,18 +72,49 @@ object Updater {
     fun check(context: Context) {
         if (state is UpdateState.Checking || state is UpdateState.Downloading) return
         state = UpdateState.Checking
-        val installed = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+        checkedAt = SystemClock.elapsedRealtime()
+        val application = context.applicationContext
         thread(name = "update-check") {
             state = try {
-                val latest = latestRelease()
-                if (latest != null && latest.versionCode > installed) {
-                    UpdateState.Available(latest)
-                } else {
-                    UpdateState.UpToDate
-                }
+                look(application)
             } catch (e: Exception) {
                 failure(e)
             }
+        }
+    }
+
+    /**
+     * For each time the app is opened: the server can keep the process alive for days, so an
+     * old answer is asked for again, quietly. What is on screen stays unless there is a new one.
+     */
+    @Synchronized
+    fun refresh(context: Context) {
+        val shown = state
+        if (shown == UpdateState.Idle) return check(context)
+        if (shown !is UpdateState.UpToDate && shown !is UpdateState.Available && shown !is UpdateState.Failed) return
+        val now = SystemClock.elapsedRealtime()
+        if (now - checkedAt < STALE_AFTER_MILLIS) return
+        checkedAt = now
+        val application = context.applicationContext
+        thread(name = "update-refresh") {
+            val found = try {
+                look(application)
+            } catch (e: Exception) {
+                Log.w(TAG, "cannot look for updates", e)
+                return@thread
+            }
+            // Unless something else happened meanwhile.
+            synchronized(this) { if (state === shown) state = found }
+        }
+    }
+
+    private fun look(context: Context): UpdateState {
+        val installed = context.packageManager.getPackageInfo(context.packageName, 0).longVersionCode
+        val latest = latestRelease()
+        return if (latest != null && latest.versionCode > installed) {
+            UpdateState.Available(latest)
+        } else {
+            UpdateState.UpToDate
         }
     }
 
@@ -135,7 +177,14 @@ object Updater {
             for (i in 0 until assets.length()) {
                 val asset = assets.getJSONObject(i)
                 if (asset.getString("name") == APK_NAME) {
-                    return Release(code, json.optString("name"), asset.getString("browser_download_url"))
+                    // optString would turn a JSON null into the word "null".
+                    val body = if (json.isNull("body")) "" else json.optString("body")
+                    return Release(
+                        code,
+                        json.optString("name"),
+                        asset.getString("browser_download_url"),
+                        releaseNotes(body),
+                    )
                 }
             }
             return null

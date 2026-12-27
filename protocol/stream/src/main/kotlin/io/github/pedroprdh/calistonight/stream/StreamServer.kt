@@ -102,6 +102,7 @@ class StreamServer(
         // Totals for the log; the first two are written by the encoder thread.
         @Volatile var framesSent = 0
         @Volatile var bytesSent = 0L
+        @Volatile var framesUnsent = 0 // also written by the encoder thread
         var keyFramesAsked = 0 // control thread only
         var reportedAt = 0L // control thread only, like the three below
         var reportedFrames = 0
@@ -411,7 +412,9 @@ class StreamServer(
         }
         current.framesSent++
         current.bytesSent += frame.length
-        if (failed && running) log("some video packets could not be sent")
+        // Said once; the periodic report counts them. A line per frame would push everything else
+        // out of the diagnostic report while the network is down.
+        if (failed && running && current.framesUnsent++ == 0) log("some video packets could not be sent")
         if (!sent) video.requestKeyFrame()
     }
 
@@ -603,7 +606,8 @@ class StreamServer(
         val asked = current.keyFramesAsked - current.reportedKeyFrames
         log(
             "sending $fps fps, $kbits kbit/s, $asked key frames asked for, " +
-                "${current.repairedFrames} frames repaired and ${current.lostFrames} lost so far",
+                "${current.repairedFrames} frames repaired and ${current.lostFrames} lost so far" +
+                (current.framesUnsent.takeIf { it > 0 }?.let { ", $it not fully sent" } ?: ""),
         )
         current.reportedAt = now
         current.reportedFrames = frames

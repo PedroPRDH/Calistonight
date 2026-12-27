@@ -15,7 +15,7 @@ cámara en la pantalla.
 ## Verificado en PC
 
 - Tests JVM: emparejamiento (`PairingTest`), entrada y mapeo (`InputTest`), bitrate adaptativo y cifrado de
-  video (`StreamTest`), temperatura y lectura del ANNOUNCE (`HeatTest`).
+  video (`StreamTest`), temperatura y lectura del ANNOUNCE (`HeatTest`), texto de las novedades (`ReleaseNotesTest`).
 - La marca DSCP se comprobó en los paquetes que envía la JVM en Linux (40, 48 y 0).
 - `tools/interop/run.sh`: el código oficial del cliente empareja, lanza, negocia por RTSP, conecta el control,
   recibe cuadros sintéticos byte por byte (cifrados y sin cifrar, H.264 y HEVC, con 4 % de paquetes perdidos),
@@ -47,7 +47,8 @@ cámara en la pantalla.
 ## Actualizador
 
 La app consulta el último release de GitHub (etiqueta `v<versionCode>`, archivo `calistonight.apk`) e
-instala con PackageInstaller.
+instala con PackageInstaller. Vuelve a consultar al abrirla si pasó una hora. En español, la tarjeta muestra lo
+escrito para ese release (no lo de las versiones salteadas).
 
 Cada push a `main` (salvo con `[skip ci]`) publica un release. Su explicación sale de `RELEASE_NOTES.md`, que se
 reescribe para cada versión; si no cambió desde la anterior, el release dice solo que son cambios internos.
