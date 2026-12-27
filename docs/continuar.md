@@ -31,7 +31,7 @@ cámara en la pantalla.
 - Corregido el 27/12/2026: desde la 0.2.138 hasta la 0.2.146 ninguna transmisión arrancaba en Android («RTSP
   handshake, error 110»). El hilo de RTSP cambiaba la prioridad de los sockets de video y audio, que Android
   bloquea mientras otro hilo recibe. Java 21 en PC no los bloquea: `devhost` usa ahora `AndroidLikeSocket` para
-  que `interop` lo detecte. Confirmado con la 0.2.147 en la tablet: H.264 vuelve a arrancar.
+  que `interop` lo detecte. Confirmado por el usuario con la 0.2.147 (27/12/2026): H.264 funciona bien.
 - HEVC muestra pantalla negra enviando desde la Xiaomi Pad 8 a Moonlight en un Chromecast (26/12/2026): quedó como
   opción experimental, apagada. Causa sin confirmar (ver `docs/investigacion.md`): falta el informe de diagnóstico.
   El receptor es un Chromecast con Google TV 4K.
@@ -68,7 +68,9 @@ fusiona en `main`. Las del README están en `docs/img/`.
 
 1. Probar el control remoto cuando Shizuku funcione: toques, mouse relativo y absoluto, teclado (con ñ y
    acentos) y mando.
-2. Pantalla negra con HEVC, con el informe de diagnóstico. El mismo informe dice si el equipo codifica AV1.
+2. HEVC: queda pendiente que el usuario pruebe la tablet con Moonlight en el teléfono como receptor (códec HEVC
+   elegido en Moonlight) y mande el informe. Si ahí anda, el problema es propio del Chromecast; si falla, revisar lo
+   que envía el host. El mismo informe dice si el equipo codifica AV1.
 3. Con informes de diagnóstico reales, ajustar lo que falle: latencia, fluidez, temperatura.
 
 Descartado por el usuario (26/12/2026): lista de apps y juegos en Moonlight, y aviso de versión nueva en segundo
