@@ -71,7 +71,7 @@ fusiona en `main`. Las del README están en `docs/img/`.
 1. Probar el control remoto cuando Shizuku funcione: toques, mouse relativo y absoluto, teclado (con ñ y
    acentos) y mando.
 2. HEVC: la opción Experimental funciona con un Galaxy S22 Ultra como receptor (27/12/2026), falla en el
-   Chromecast 4K. Confirmar con el informe que el teléfono pidió `codec=HEVC`. Para el Chromecast, forzar H.264 en
+   Chromecast 4K. El informe confirma que el teléfono pidió `codec=HEVC`. Para el Chromecast, forzar H.264 en
    su Moonlight; queda como posible mejora que el codificador no divida el cuadro en columnas.
 3. Con informes de diagnóstico reales, ajustar lo que falle: latencia, fluidez, temperatura.
 

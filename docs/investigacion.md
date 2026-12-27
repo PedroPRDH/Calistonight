@@ -48,6 +48,8 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
   confirmar; H.264 queda como opción recomendada.
 - El usuario probó la opción Experimental con Moonlight en un Galaxy S22 Ultra (27/12/2026) y funciona bien. Si
   negoció HEVC (no se vio el informe), el problema es propio del Chromecast.
+- Confirmado con el informe: el teléfono pidió HEVC (1280×720, Main nivel 4.0, 2 slices por cuadro) y se envió a
+  18–30 fps sin problemas a la vista. La transmisión HEVC es válida; la falla es propia del Chromecast 4K.
 
 ## AV1
 
