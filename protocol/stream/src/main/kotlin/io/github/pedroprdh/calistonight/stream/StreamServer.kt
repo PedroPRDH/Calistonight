@@ -103,11 +103,15 @@ class StreamServer(
         @Volatile var framesSent = 0
         @Volatile var bytesSent = 0L
         @Volatile var framesUnsent = 0 // also written by the encoder thread
+        @Volatile var latencyTotal = 0L // tenths of a millisecond, written by the encoder thread
+        @Volatile var latencyFrames = 0 // likewise
         var keyFramesAsked = 0 // control thread only
         var reportedAt = 0L // control thread only, like the three below
         var reportedFrames = 0
         var reportedBytes = 0L
         var reportedKeyFrames = 0
+        var reportedLatencyTotal = 0L // control thread only
+        var reportedLatencyFrames = 0 // likewise
         var statsAt = 0L
         var statsFrames = 0
         var statsBytes = 0L
@@ -388,8 +392,9 @@ class StreamServer(
         if (session !== current) return
         var burst = 0
         var failed = false
+        val latency = hostLatency(System.nanoTime() / 1000, frame.presentationTimeUs)
         val sent = synchronized(packetizer) {
-            packetizer.packetize(frame) { buffer, offset, length ->
+            packetizer.packetize(frame, latency) { buffer, offset, length ->
                 if (!datagramFilter()) return@packetize
                 val encryption = current.videoEncryption
                 val datagram = if (encryption == null) {
@@ -409,6 +414,10 @@ class StreamServer(
                     LockSupport.parkNanos(BURST_PAUSE_NANOS)
                 }
             }
+        }
+        if (latency > 0) {
+            current.latencyTotal += latency
+            current.latencyFrames++
         }
         current.framesSent++
         current.bytesSent += frame.length
@@ -604,8 +613,13 @@ class StreamServer(
         val fps = ((frames - current.reportedFrames) / seconds).roundToInt()
         val kbits = ((bytes - current.reportedBytes) * 8 / seconds / 1000).roundToInt()
         val asked = current.keyFramesAsked - current.reportedKeyFrames
+        val latencyTotal = current.latencyTotal
+        val latencyFrames = current.latencyFrames
+        val timed = latencyFrames - current.reportedLatencyFrames
+        val delay = if (timed > 0) (latencyTotal - current.reportedLatencyTotal) / timed / 10.0 else null
         log(
             "sending $fps fps, $kbits kbit/s, $asked key frames asked for, " +
+                (delay?.let { "${(it * 10).roundToInt() / 10.0} ms from capture to network, " } ?: "") +
                 "${current.repairedFrames} frames repaired and ${current.lostFrames} lost so far" +
                 (current.framesUnsent.takeIf { it > 0 }?.let { ", $it not fully sent" } ?: ""),
         )
@@ -613,6 +627,8 @@ class StreamServer(
         current.reportedFrames = frames
         current.reportedBytes = bytes
         current.reportedKeyFrames = current.keyFramesAsked
+        current.reportedLatencyTotal = latencyTotal
+        current.reportedLatencyFrames = latencyFrames
     }
 
     /** What the client says, big-endian, about a block that arrived with packets missing. */

@@ -27,9 +27,14 @@ internal class VideoPacketizer(
 
     /**
      * Calls [send] once per datagram with a slice of a shared buffer.
+     * @param latency from capture to now in tenths of a millisecond, 0 if unknown.
      * @return false if the frame was skipped: too large, or no key frame has been sent yet.
      */
-    fun packetize(frame: EncodedFrame, send: (buffer: ByteArray, offset: Int, length: Int) -> Unit): Boolean {
+    fun packetize(
+        frame: EncodedFrame,
+        latency: Int = 0,
+        send: (buffer: ByteArray, offset: Int, length: Int) -> Unit,
+    ): Boolean {
         if (!frame.keyFrame && !sentKeyFrame) return false
         val config = frame.codecConfig?.takeIf { frame.keyFrame }
         val configLength = config?.size ?: 0
@@ -49,6 +54,8 @@ internal class VideoPacketizer(
 
         val header = ByteArray(FRAME_HEADER)
         header[0] = 0x01
+        header[1] = latency.toByte()
+        header[2] = (latency shr 8).toByte()
         header[3] = if (frame.keyFrame) 2 else 1
         val lastPayload = (frameLength - 1) % payloadPerPacket + 1
         header[4] = lastPayload.toByte()

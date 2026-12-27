@@ -15,7 +15,7 @@ cámara en la pantalla.
 ## Verificado en PC
 
 - Tests JVM: emparejamiento (`PairingTest`), entrada y mapeo (`InputTest`), bitrate adaptativo y cifrado de
-  video (`StreamTest`), temperatura y lectura del ANNOUNCE (`HeatTest`), texto de las novedades (`ReleaseNotesTest`).
+  video (`StreamTest`), niveles, perfil, demora y colores (`VideoDetailsTest`), temperatura y lectura del ANNOUNCE (`HeatTest`), texto de las novedades (`ReleaseNotesTest`).
 - La marca DSCP se comprobó en los paquetes que envía la JVM en Linux (40, 48 y 0).
 - `tools/interop/run.sh`: el código oficial del cliente empareja, lanza, negocia por RTSP, conecta el control,
   recibe cuadros sintéticos byte por byte (cifrados y sin cifrar, H.264 y HEVC, con 4 % de paquetes perdidos),
@@ -42,6 +42,7 @@ cámara en la pantalla.
 - Bitrate adaptativo en una red con pérdidas, acceso de ajustes rápidos, botones de la notificación, olvidar un
   equipo y la información de la transmisión.
 - La notificación de captura detenida, «No restringir» en HyperOS, el cambio de red y el informe de diagnóstico.
+- El perfil High, el nivel, los colores y la demora que se informa a Moonlight (0.2.145 en adelante).
 - Cuánto tarda cada cuadro, fluidez a 60 FPS, temperatura y consumo.
 
 ## Actualizador
@@ -63,7 +64,7 @@ fusiona en `main`. Las del README están en `docs/img/`.
 
 1. Probar el control remoto cuando Shizuku funcione: toques, mouse relativo y absoluto, teclado (con ñ y
    acentos) y mando.
-2. Pantalla negra con HEVC, con el informe de diagnóstico.
+2. Pantalla negra con HEVC, con el informe de diagnóstico. El mismo informe dice si el equipo codifica AV1.
 3. Con informes de diagnóstico reales, ajustar lo que falle: latencia, fluidez, temperatura.
 
 Descartado por el usuario (26/12/2026): lista de apps y juegos en Moonlight, y aviso de versión nueva en segundo

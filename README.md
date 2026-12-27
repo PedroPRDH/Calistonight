@@ -88,6 +88,8 @@ Calistonight con Shizuku activo o ejecutá `adb shell wm size reset`.
 
 - **Códec:** por defecto se transmite en H.264. La opción **Experimental** permite además HEVC (H.265), que se ve
   mejor con el mismo ancho de banda, pero en algunos equipos deja la pantalla en negro.
+- **Calidad:** H.264 se codifica en perfil High, con los colores que pide el receptor.
+- **Demora:** las estadísticas de Moonlight muestran cuánto tarda el host en capturar, codificar y enviar.
 - **Límites:** la resolución, los FPS y el bitrate los pide Moonlight; en la app se pueden poner topes.
 - **Bitrate adaptativo:** si la red pierde datos, baja la calidad y después la recupera.
 - **Temperatura:** si Android informa que el equipo está muy caliente, la app avisa y transmite a 30 fps y con

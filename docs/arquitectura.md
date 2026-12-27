@@ -46,6 +46,11 @@ tools/interop/ C     empareja y transmite con el código oficial de moonlight-co
   volver a conectar.
 - Resolución, FPS y bitrate los pide el cliente; los ajustes del host son topes.
 - El cliente ya reserva el 20 % del bitrate para FEC: lo que pide para video se usa tal cual.
+- Codificador: H.264 perfil High (HEVC Main), con el nivel más bajo que admite el tamaño, los FPS y el bitrate, y
+  los colores (BT.601 o 709, rango limitado o completo) que pide el cliente en `encoderCscMode`. Si el
+  codificador rechaza esas claves, se reintenta sin ellas.
+- La cabecera de cada cuadro lleva la demora entre la captura y el envío, como Sunshine; Moonlight la muestra en
+  sus estadísticas.
 - El host pide cifrar el video (AES-GCM, IV con contador y marca `V`); el audio se cifra (AES-CBC) si el
   cliente lo pide.
 - Bitrate adaptativo: `BitrateController` baja un porcentaje según los informes de pérdida (0x5502) y los
