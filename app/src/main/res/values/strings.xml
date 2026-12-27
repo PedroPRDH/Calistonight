@@ -49,6 +49,12 @@
     <string name="remote_open">Open Shizuku</string>
     <string name="remote_allow">Allow control</string>
     <string name="remote_check">Check again</string>
+    <string name="mode_heading">Mode</string>
+    <string name="mode_title">What you are streaming for</string>
+    <string name="mode_interactive">Interactive</string>
+    <string name="mode_media">Media</string>
+    <string name="mode_interactive_note">For games and using the device: as little delay as possible.</string>
+    <string name="mode_media_note">For films and videos: better picture and sound, up to 30 frames a second and 50% more data than Moonlight asks for. Applies the next time you stream.</string>
     <string name="picture_heading">Filling the screen</string>
     <string name="picture_fit">With bars</string>
     <string name="picture_stretch">Stretch</string>
@@ -112,7 +118,7 @@
     <string name="paired_id">ID %1$s</string>
     <string name="unpair_one_confirm">Forget %1$s (%2$s)? It will have to pair again.</string>
     <string name="codec_experimental">Experimental</string>
-    <string name="codec_experimental_note">May use HEVC, which shows a black picture on some devices. If so, go back to H.264.</string>
+    <string name="codec_experimental_note">May use HEVC, which shows a black or frozen picture on some devices. If so, go back to H.264.</string>
     <string name="adaptive_bitrate">Adaptive bitrate</string>
     <string name="adaptive_bitrate_note">Lowers quality while the network loses data, then raises it back.</string>
     <string name="encrypt_video">Encrypt the video</string>

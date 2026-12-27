@@ -42,9 +42,29 @@ fun PicturePage(model: UiModel, actions: UiActions) {
     Page(
         title = stringResource(R.string.nav_picture),
         action = { ThemeButton(model, actions) },
-        first = { ShapeCard(model, actions) },
+        first = {
+            ModeCard(model, actions)
+            ShapeCard(model, actions)
+        },
         second = { LimitsCard(model, actions) },
     )
+}
+
+@Composable
+private fun ModeCard(model: UiModel, actions: UiActions) {
+    val settings = model.settings
+    Section(title = stringResource(R.string.mode_heading)) {
+        val interactive = stringResource(R.string.mode_interactive)
+        val media = stringResource(R.string.mode_media)
+        Choice(stringResource(R.string.mode_title), listOf(false, true), settings.media, {
+            if (it) media else interactive
+        }) { actions.changeSettings(settings.copy(media = it)) }
+        Text(
+            stringResource(if (settings.media) R.string.mode_media_note else R.string.mode_interactive_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
 }
 
 @Composable

@@ -47,6 +47,7 @@ cámara en la pantalla.
   equipo y la información de la transmisión.
 - La notificación de captura detenida, «No restringir» en HyperOS, el cambio de red y el informe de diagnóstico.
 - El perfil High, el nivel, los colores y la demora que se informa a Moonlight (0.2.146 en adelante).
+- El modo multimedia: calidad, fluidez y sincronía del sonido en el televisor.
 - Cuánto tarda cada cuadro, fluidez a 60 FPS, temperatura y consumo.
 
 ## Actualizador

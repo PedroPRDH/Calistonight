@@ -48,6 +48,12 @@
     <string name="remote_open">Abrir Shizuku</string>
     <string name="remote_allow">Permitir control</string>
     <string name="remote_check">Volver a comprobar</string>
+    <string name="mode_heading">Modo</string>
+    <string name="mode_title">Para qué vas a transmitir</string>
+    <string name="mode_interactive">Interactivo</string>
+    <string name="mode_media">Multimedia</string>
+    <string name="mode_interactive_note">Para juegos y usar el equipo: la menor demora posible.</string>
+    <string name="mode_media_note">Para películas y videos: más calidad de imagen y sonido, hasta 30 cuadros por segundo y un 50 % más de datos que lo que pide Moonlight. Se aplica al volver a transmitir.</string>
     <string name="picture_heading">Cómo llenar la pantalla</string>
     <string name="picture_fit">Con barras</string>
     <string name="picture_stretch">Estirar</string>
@@ -111,7 +117,7 @@
     <string name="paired_id">Identificador %1$s</string>
     <string name="unpair_one_confirm">¿Olvidar %1$s (%2$s)? Tendrá que emparejarse de nuevo.</string>
     <string name="codec_experimental">Experimental</string>
-    <string name="codec_experimental_note">Puede usar HEVC, que en algunos equipos deja la pantalla en negro. Si pasa, volvé a H.264.</string>
+    <string name="codec_experimental_note">Puede usar HEVC, que en algunos equipos deja la pantalla en negro o congelada. Si pasa, volvé a H.264.</string>
     <string name="adaptive_bitrate">Bitrate adaptativo</string>
     <string name="adaptive_bitrate_note">Baja la calidad si la red pierde datos y la recupera después.</string>
     <string name="encrypt_video">Cifrar el video</string>

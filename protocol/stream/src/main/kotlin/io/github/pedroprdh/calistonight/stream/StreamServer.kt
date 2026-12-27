@@ -473,7 +473,7 @@ class StreamServer(
         runOnMediaThread {
             if (session !== current) return@runOnMediaThread
             // Sound is worth losing, the picture is not: a failure here leaves the stream up.
-            val layout = announcement.audioLayout
+            val layout = announcement.audioLayout.let { if (video.favorsQuality()) it.richer() else it }
             val encoder = OpusEncoder(layout)
             current.encoder = encoder
             val samples = announcement.audioPacketMs * SAMPLES_PER_MS

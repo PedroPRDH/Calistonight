@@ -91,6 +91,7 @@ class HostService : Service() {
                     settings.hevc,
                     settings.adaptiveBitrate,
                     applied.bitratePercent,
+                    settings.media,
                 )
             },
             resizer = object : ScreenResizer {

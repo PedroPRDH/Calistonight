@@ -44,6 +44,8 @@ data class VideoLimits(
     val adaptiveBitrate: Boolean = true,
     /** Of the bitrate that would otherwise be used; below 100 while the device is hot. */
     val bitratePercent: Int = 100,
+    /** For watching films and videos: fewer frames with more bits in each. */
+    val media: Boolean = false,
 )
 
 /** Changes the shape of the screen for [PictureMode.RESIZE]. */
@@ -77,6 +79,7 @@ class ScreenVideoSource(
         val bitsPerSecond: Int,
         val fps: Int,
         val videoCodec: VideoCodec,
+        val media: Boolean,
     ) {
         @Volatile var active = true
         var thread: Thread? = null
@@ -198,6 +201,8 @@ class ScreenVideoSource(
 
     override fun offersHevc(): Boolean = limits().allowHevc && hasHevcEncoder
 
+    override fun favorsQuality(): Boolean = limits().media
+
     override fun start(config: VideoConfig, sink: FrameSink) {
         stop()
         val settings = limits()
@@ -279,7 +284,7 @@ class ScreenVideoSource(
             heatPercent = settings.bitratePercent
             encoder?.also(::applyBitrate)
         } ?: return
-        if (frameRate(config, settings) == current.fps) return
+        if (frameRate(config, settings) == current.fps && settings.media == current.media) return
         val created = try {
             createEncoder(config, settings)
         } catch (e: Exception) {
@@ -354,16 +359,17 @@ class ScreenVideoSource(
         restoreScreen()
     }
 
-    private fun frameRate(config: VideoConfig, limits: VideoLimits) =
-        if (limits.maxFps > 0) minOf(config.fps, limits.maxFps) else config.fps
+    private fun frameRate(config: VideoConfig, limits: VideoLimits): Int {
+        // Films have 24 or 30 frames a second; the bitrate is shared among fewer of them.
+        val wanted = if (limits.media) minOf(config.fps, MEDIA_FPS) else config.fps
+        return if (limits.maxFps > 0) minOf(wanted, limits.maxFps) else wanted
+    }
 
     private fun createEncoder(config: VideoConfig, limits: VideoLimits): Encoder {
         val fps = frameRate(config, limits)
-        val bitrate = if (limits.maxBitrateKbps > 0) {
-            minOf(config.bitrateKbps, limits.maxBitrateKbps)
-        } else {
-            config.bitrateKbps
-        }
+        // Half as much again as the client asks for when quality matters most.
+        val wanted = if (limits.media) minOf(config.bitrateKbps * 3 / 2, MAX_MEDIA_KBPS) else config.bitrateKbps
+        val bitrate = if (limits.maxBitrateKbps > 0) minOf(wanted, limits.maxBitrateKbps) else wanted
         val mime = when (config.codec) {
             VideoCodec.H264 -> MediaFormat.MIMETYPE_VIDEO_AVC
             VideoCodec.HEVC -> MediaFormat.MIMETYPE_VIDEO_HEVC
@@ -382,8 +388,9 @@ class ScreenVideoSource(
                 codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
                 val surface = codec.createInputSurface()
                 codec.start()
-                log("encoder ${codec.name}: ${width}x$height, $fps fps, $bitrate kbit/s, colours ${config.color}")
-                return Encoder(codec, surface, width, height, bitrate * 1000, fps, config.codec)
+                val mode = if (limits.media) ", media mode" else ""
+                log("encoder ${codec.name}: ${width}x$height, $fps fps, $bitrate kbit/s, colours ${config.color}$mode")
+                return Encoder(codec, surface, width, height, bitrate * 1000, fps, config.codec, limits.media)
             } catch (e: RuntimeException) {
                 codec.release()
                 if (attempt == 2) throw e
@@ -565,6 +572,8 @@ class ScreenVideoSource(
             }
         }
         const val REDRAW_AFTER_NANOS = 250_000_000L
+        const val MEDIA_FPS = 30
+        const val MAX_MEDIA_KBPS = 100_000
 
         // Keyed by level times ten, as h264Level and hevcLevel give it.
         val AVC_LEVELS = mapOf(

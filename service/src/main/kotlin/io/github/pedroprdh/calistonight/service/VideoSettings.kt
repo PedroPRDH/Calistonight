@@ -26,6 +26,8 @@ data class VideoSettings(
     val coolDown: Boolean = true,
     /** Figures about the stream, on screen and in the notification. */
     val showInfo: Boolean = false,
+    /** Quality over responsiveness, for watching films and videos. */
+    val media: Boolean = false,
 ) {
     fun save(context: Context) {
         preferences(context).edit()
@@ -38,6 +40,7 @@ data class VideoSettings(
             .putBoolean(ADAPTIVE, adaptiveBitrate)
             .putBoolean(COOL_DOWN, coolDown)
             .putBoolean(INFO, showInfo)
+            .putBoolean(MEDIA, media)
             .apply()
     }
 
@@ -52,6 +55,7 @@ data class VideoSettings(
         private const val ADAPTIVE = "adaptiveBitrate"
         private const val COOL_DOWN = "coolDown"
         private const val INFO = "showInfo"
+        private const val MEDIA = "media"
 
         fun load(context: Context): VideoSettings = preferences(context).let {
             VideoSettings(
@@ -65,6 +69,7 @@ data class VideoSettings(
                 adaptiveBitrate = it.getBoolean(ADAPTIVE, true),
                 coolDown = it.getBoolean(COOL_DOWN, true),
                 showInfo = it.getBoolean(INFO, false),
+                media = it.getBoolean(MEDIA, false),
             )
         }
 
