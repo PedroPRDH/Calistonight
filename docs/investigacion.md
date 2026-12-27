@@ -41,6 +41,9 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
   y el Chromecast recibe los paquetes (2 cuadros clave pedidos en 10 s). El codificador de Qualcomm divide cada
   cuadro en 3 columnas (`tiles`) y 3 slices. Hipótesis sin probar: el decodificador Amlogic falla con eso. Probar
   con límite de 720p, donde el codificador quizá no divida el cuadro (el informe lo dice: `frame [19]`).
+- Precisión del usuario sobre esa prueba: no queda en negro. Tras un momento negro se ve la pantalla de la tablet
+  casi congelada, que se actualiza muy de a poco. Pendiente: la prueba a 720p y una foto de las estadísticas de
+  rendimiento de Moonlight (tiempo de decodificación y cuadros perdidos).
 
 ## AV1
 
