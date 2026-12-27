@@ -71,6 +71,8 @@ class StreamServer(
     private val onSessionChanged: (client: InetAddress?) -> Unit = {},
     /** Lets tests lose packets. */
     private val datagramFilter: () -> Boolean = { true },
+    /** Lets tests use sockets that lock as Android's do. */
+    private val newDatagramSocket: (port: Int) -> DatagramSocket = ::DatagramSocket,
     /** Whether to ask clients to take the video encrypted. Read at each new stream. */
     private val encryptVideo: () -> Boolean = { true },
     /** Once a second while video is being sent. Called on the control thread. */
@@ -144,8 +146,8 @@ class StreamServer(
                 reuseAddress = true
                 bind(InetSocketAddress(ports.rtsp))
             }
-            videoSocket = DatagramSocket(ports.video).apply { sendBufferSize = 4 shl 20 }
-            audioSocket = DatagramSocket(ports.audio)
+            videoSocket = newDatagramSocket(ports.video).apply { sendBufferSize = 4 shl 20 }
+            audioSocket = newDatagramSocket(ports.audio)
             running = true
             startControlThread()
         } catch (e: Throwable) {
@@ -293,9 +295,6 @@ class StreamServer(
                             "reference frames ${announcement.referenceFrames}, " +
                             "priority ${announcement.videoQos}/${announcement.audioQos}",
                     )
-                    // Set even when not asked for: the last client may have asked.
-                    mark(videoSocket, if (announcement.videoQos != 0) VIDEO_TRAFFIC_CLASS else 0)
-                    mark(audioSocket, if (announcement.audioQos != 0) AUDIO_TRAFFIC_CLASS else 0)
                 }
             }
             "PLAY" -> synchronized(lock) {
@@ -316,13 +315,24 @@ class StreamServer(
         // The client reads until the connection closes.
     }
 
-    /** DSCP marking, which Wi-Fi turns into its video and voice queues. */
-    private fun mark(socket: DatagramSocket?, trafficClass: Int) {
-        try {
-            socket?.trafficClass = trafficClass
-        } catch (e: SocketException) {
-            log("cannot mark the packets for priority: $e")
+    /**
+     * DSCP marking, which Wi-Fi turns into its video and voice queues. Only from the thread that
+     * receives on [socket]: Android locks a datagram socket while it receives, so another thread
+     * would wait here until the next packet, which the client sends only after the handshake.
+     * @param wanted non-zero if the client asks for marking, null before it has said.
+     * @return the traffic class [socket] has now.
+     */
+    private fun mark(socket: DatagramSocket, marked: Int, wanted: Int?, trafficClass: Int): Int {
+        // Cleared too: the last client may have asked for it.
+        val next = if (wanted == null) marked else if (wanted != 0) trafficClass else 0
+        if (next != marked) {
+            try {
+                socket.trafficClass = next
+            } catch (e: SocketException) {
+                log("cannot mark the packets for priority: $e")
+            }
         }
+        return next
     }
 
     private fun describe(current: Session): String {
@@ -342,6 +352,7 @@ class StreamServer(
     private fun receiveVideoPings() {
         val socket = videoSocket ?: return
         val packet = DatagramPacket(ByteArray(256), 256)
+        var marked = 0
         while (running) {
             try {
                 packet.length = packet.data.size
@@ -352,6 +363,7 @@ class StreamServer(
             }
             val current = session ?: continue
             if (packet.address != current.client || !isPing(packet, current)) continue
+            marked = mark(socket, marked, current.announcement?.videoQos, VIDEO_TRAFFIC_CLASS)
             val peer = packet.socketAddress as InetSocketAddress
             if (peer == current.videoPeer) continue
             synchronized(lock) {
@@ -432,6 +444,7 @@ class StreamServer(
     private fun receiveAudioPings() {
         val socket = audioSocket ?: return
         val packet = DatagramPacket(ByteArray(256), 256)
+        var marked = 0
         while (running) {
             try {
                 packet.length = packet.data.size
@@ -442,6 +455,7 @@ class StreamServer(
             }
             val current = session ?: continue
             if (packet.address != current.client || !isPing(packet, current)) continue
+            marked = mark(socket, marked, current.announcement?.audioQos, AUDIO_TRAFFIC_CLASS)
             val peer = packet.socketAddress as InetSocketAddress
             if (peer == current.audioPeer) continue
             synchronized(lock) {

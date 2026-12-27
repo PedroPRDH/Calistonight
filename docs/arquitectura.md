@@ -59,7 +59,8 @@ tools/interop/ C     empareja y transmite con el código oficial de moonlight-co
   más fresco. Menos bitrate se aplica en el codificador en marcha; menos FPS necesita otro codificador del mismo
   tamaño, que empieza con un cuadro clave.
 - Prioridad: si el ANNOUNCE trae `qosTrafficType` distinto de 0, el video sale con DSCP 40 y el audio con 48,
-  como en Sunshine.
+  como en Sunshine. La marca la pone el hilo que recibe en ese socket: en Android, cambiar una opción de un
+  `DatagramSocket` desde otro hilo espera a que termine `receive`.
 - «Ampliar» en pantallas con recorte de cámara: se mide el negro en los bordes para saber si la app centró
   su imagen en toda la pantalla o esquivando la cámara.
 - Opus con bitrate constante: la FEC de audio (4+2) exige paquetes del mismo tamaño. Se usa libopus porque
