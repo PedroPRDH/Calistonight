@@ -152,3 +152,25 @@ fun PhoneHot() = Shown(hot)
 @Preview(name = "tablet-hot", device = TABLET, locale = "es", uiMode = UI_MODE_NIGHT_NO)
 @Composable
 fun TabletHot() = Shown(hot)
+
+private val news = ready.copy(
+    update = UpdateState.Available(
+        Release(
+            141, "0.2.141", "",
+            "Novedades\n\n• La tarjeta de actualización muestra qué cambió en la versión nueva.\n" +
+                "• La app vuelve a buscar actualizaciones al abrirla, aunque el servidor lleve días encendido.\n\n" +
+                "Corregido\n\n• Si el Wi-Fi fallaba durante una transmisión, el informe de diagnóstico se llenaba " +
+                "con un mismo aviso y se perdía lo anterior.\n\nFalta probarlo en un equipo real.",
+        ),
+    ),
+)
+
+@PreviewTest
+@Preview(name = "phone-news", device = PHONE, locale = "es", uiMode = UI_MODE_NIGHT_YES)
+@Composable
+fun PhoneNews() = Shown(news)
+
+@PreviewTest
+@Preview(name = "phone-news-system", device = "spec:width=393dp,height=1500dp,dpi=320", locale = "es", uiMode = UI_MODE_NIGHT_NO)
+@Composable
+fun PhoneNewsSystem() = Shown(news, Tab.SYSTEM)
