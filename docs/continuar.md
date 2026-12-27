@@ -31,7 +31,7 @@ cámara en la pantalla.
 - Corregido el 27/12/2026: desde la 0.2.138 hasta la 0.2.146 ninguna transmisión arrancaba en Android («RTSP
   handshake, error 110»). El hilo de RTSP cambiaba la prioridad de los sockets de video y audio, que Android
   bloquea mientras otro hilo recibe. Java 21 en PC no los bloquea: `devhost` usa ahora `AndroidLikeSocket` para
-  que `interop` lo detecte. Falta confirmar la corrección en la tablet.
+  que `interop` lo detecte. Confirmado con la 0.2.147 en la tablet: H.264 vuelve a arrancar.
 - HEVC muestra pantalla negra enviando desde la Xiaomi Pad 8 a Moonlight en un Chromecast (26/12/2026): quedó como
   opción experimental, apagada. Causa sin confirmar (ver `docs/investigacion.md`): falta el informe de diagnóstico.
   El receptor es un Chromecast con Google TV 4K.

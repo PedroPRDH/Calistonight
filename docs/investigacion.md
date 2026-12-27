@@ -37,7 +37,10 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
 - El receptor de prueba es un Chromecast con Google TV 4K (confirmado el 27/12/2026).
 - En su informe del 27/12/2026, el Chromecast pide 0 cuadros de referencia en HEVC (1 en H.264): no exige uno
   solo, lo que debilita esa hipótesis. Ese intento no llegó a enviar video (error de la 0.2.138 a la 0.2.146).
-- Para seguir hace falta un informe de diagnóstico tras probar HEVC con la corrección.
+- Informe de la 0.2.147 (27/12/2026): HEVC sigue en negro. Se envía Main, nivel 4.1, 1920×1088 recortado a 1080,
+  y el Chromecast recibe los paquetes (2 cuadros clave pedidos en 10 s). El codificador de Qualcomm divide cada
+  cuadro en 3 columnas (`tiles`) y 3 slices. Hipótesis sin probar: el decodificador Amlogic falla con eso. Probar
+  con límite de 720p, donde el codificador quizá no divida el cuadro (el informe lo dice: `frame [19]`).
 
 ## AV1
 
