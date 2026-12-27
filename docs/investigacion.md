@@ -35,15 +35,14 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
 - El 27/12/2026 se fijaron perfil Main y el nivel más bajo que alcanza (antes los elegía el codificador), por si
   el receptor rechazaba lo elegido. No se sabe si cambia algo.
 - El receptor de prueba es un Chromecast con Google TV 4K (confirmado el 27/12/2026).
-- Para seguir hace falta un informe de diagnóstico tras probar HEVC.
+- En su informe del 27/12/2026, el Chromecast pide 0 cuadros de referencia en HEVC (1 en H.264): no exige uno
+  solo, lo que debilita esa hipótesis. Ese intento no llegó a enviar video (error de la 0.2.138 a la 0.2.146).
+- Para seguir hace falta un informe de diagnóstico tras probar HEVC con la corrección.
 
 ## AV1
 
-- No se implementó: hace falta un codificador AV1 por hardware en el equipo que transmite. Las especificaciones
-  publicadas del Snapdragon 8s Gen 4 no dejan claro que lo tenga
-  ([Qualcomm](https://www.qualcomm.com/smartphones/products/8-series/snapdragon-8s-gen-4-mobile-platform);
-  [GadgetVersus](https://gadgetversus.com/processor/qualcomm-sm8735-snapdragon-8s-gen-4-specs/) solo lo lista para
-  decodificar). El informe de diagnóstico lista los codificadores por hardware del equipo para confirmarlo.
+- No se implementó: hace falta un codificador AV1 por hardware en el equipo que transmite, y la Xiaomi Pad 8 no
+  tiene (su informe de diagnóstico del 27/12/2026 lista H.264 y HEVC).
 
 ## nanaoniiiii/sunshine
 

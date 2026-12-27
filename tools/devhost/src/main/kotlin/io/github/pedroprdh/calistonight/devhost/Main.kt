@@ -55,6 +55,7 @@ fun main(args: Array<String>) {
         },
         log = ::println,
         datagramFilter = { dropEvery <= 0 || ++datagrams % dropEvery != 0 },
+        newDatagramSocket = ::AndroidLikeSocket,
         encryptVideo = { options["--video"] != "plain" },
     )
     val launcher = try {
