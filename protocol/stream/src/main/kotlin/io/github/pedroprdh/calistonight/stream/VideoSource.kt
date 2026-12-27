@@ -39,6 +39,9 @@ interface VideoSource {
     /** Whether clients may ask for HEVC; H.264 is always possible. Any thread. */
     fun offersHevc(): Boolean = false
 
+    /** Whether the user would rather have quality, for watching more than for playing. */
+    fun favorsQuality(): Boolean = false
+
     /** Whether the bitrate should follow what the network can carry. */
     fun adaptsBitrate(): Boolean = false
 

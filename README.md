@@ -47,7 +47,7 @@ permitida. En HyperOS/MIUI conviene además poner la batería de Calistonight en
 | Pestaña | Qué hay |
 | --- | --- |
 | **Inicio** | Encender y apagar el servidor, la guía de puesta en marcha, la transmisión en curso y los equipos emparejados. |
-| **Imagen** | Cómo llenar la pantalla, límites de resolución, FPS y bitrate, códec, bitrate adaptativo, temperatura y cifrado. |
+| **Imagen** | Modo interactivo o multimedia, cómo llenar la pantalla, límites de resolución, FPS y bitrate, códec, bitrate adaptativo, temperatura y cifrado. |
 | **Sistema** | Control remoto, segundo plano, acceso rápido, actualizaciones y diagnóstico. |
 
 | Imagen | Sistema |
@@ -90,6 +90,9 @@ Calistonight con Shizuku activo o ejecutá `adb shell wm size reset`.
   mejor con el mismo ancho de banda, pero en algunos equipos deja la pantalla en negro.
 - **Calidad:** H.264 se codifica en perfil High, con los colores que pide el receptor.
 - **Demora:** las estadísticas de Moonlight muestran cuánto tarda el host en capturar, codificar y enviar.
+- **Modo Multimedia** (en *Imagen*): para películas y videos. Codifica hasta 30 cuadros por segundo con un 50 % más
+  de datos que lo que pide Moonlight y manda el sonido estéreo con más calidad. El modo *Interactivo* es el
+  predeterminado.
 - **Límites:** la resolución, los FPS y el bitrate los pide Moonlight; en la app se pueden poner topes.
 - **Bitrate adaptativo:** si la red pierde datos, baja la calidad y después la recupera.
 - **Temperatura:** si Android informa que el equipo está muy caliente, la app avisa y transmite a 30 fps y con

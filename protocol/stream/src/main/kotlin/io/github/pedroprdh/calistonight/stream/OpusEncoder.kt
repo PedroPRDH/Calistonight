@@ -6,6 +6,12 @@ import java.io.Closeable
 /** The Opus layout of one channel count, as Moonlight decodes it. */
 internal class AudioLayout(val channels: Int, val streams: Int, val coupled: Int, val bitsPerSecond: Int) {
     /**
+     * The same layout with more bits for music and films. The tablet's sound is stereo, so only
+     * that layout gains; the client decodes either without being told.
+     */
+    fun richer(): AudioLayout = if (channels == 2) AudioLayout(channels, streams, coupled, RICH_STEREO) else this
+
+    /**
      * The surround-params line of DESCRIBE. The order of the channel digits is the one
      * GeForce Experience uses, which the client converts back to ours (see Sunshine).
      */
@@ -17,6 +23,8 @@ internal class AudioLayout(val channels: Int, val streams: Int, val coupled: Int
         }
 
     companion object {
+        private const val RICH_STEREO = 256_000
+
         // Bit rates of Sunshine's normal quality.
         val ALL = listOf(
             AudioLayout(2, 1, 1, 96_000),
