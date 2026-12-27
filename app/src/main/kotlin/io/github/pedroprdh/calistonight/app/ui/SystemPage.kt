@@ -11,13 +11,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.booleanResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import io.github.pedroprdh.calistonight.app.R
 import io.github.pedroprdh.calistonight.app.UpdateState
 import io.github.pedroprdh.calistonight.remote.RemoteState
@@ -99,22 +97,13 @@ internal fun UpdateStatus(update: UpdateState, actions: UiActions) {
     }
 }
 
-/** A few lines of what changed, and the rest on request. */
+/** What changed, folded away so that the card stays small. */
 @Composable
 private fun ReleaseNotes(notes: String) {
-    var whole by rememberSaveable(notes) { mutableStateOf(false) }
-    var cut by remember(notes) { mutableStateOf(false) }
-    Text(
-        notes,
-        style = MaterialTheme.typography.bodyMedium,
-        maxLines = if (whole) Int.MAX_VALUE else 6,
-        overflow = TextOverflow.Ellipsis,
-        onTextLayout = { if (!whole) cut = it.hasVisualOverflow },
-    )
-    if (cut) {
-        TextButton(onClick = { whole = !whole }) {
-            Text(stringResource(if (whole) R.string.notes_less else R.string.notes_more))
-        }
+    var shown by rememberSaveable(notes) { mutableStateOf(false) }
+    if (shown) Text(notes, style = MaterialTheme.typography.bodyMedium)
+    TextButton(onClick = { shown = !shown }) {
+        Text(stringResource(if (shown) R.string.notes_hide else R.string.notes_show))
     }
 }
 
