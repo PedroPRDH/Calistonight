@@ -11,6 +11,7 @@ cámara en la pantalla.
 - La interfaz, en tablet y teléfono, y el actualizador (25/12/2026).
 - Bajar el volumen del equipo que transmite lo silencia y el receptor sigue con sonido (25/12/2026).
 - Después de la versión 0.2.133 el usuario informó que todo anda bien, sin detallar cada función nueva.
+- Modo multimedia (0.2.149, 27/12/2026): anda bien y se nota que mantiene la calidad.
 
 ## Verificado en PC
 
@@ -47,7 +48,7 @@ cámara en la pantalla.
   equipo y la información de la transmisión.
 - La notificación de captura detenida, «No restringir» en HyperOS, el cambio de red y el informe de diagnóstico.
 - El perfil High, el nivel, los colores y la demora que se informa a Moonlight (0.2.146 en adelante).
-- El modo multimedia: calidad, fluidez y sincronía del sonido en el televisor.
+- El modo multimedia: la fluidez y la sincronía del sonido en el televisor no se comentaron.
 - Cuánto tarda cada cuadro, fluidez a 60 FPS, temperatura y consumo.
 
 ## Actualizador
