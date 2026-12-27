@@ -47,7 +47,7 @@ cámara en la pantalla.
 ## Actualizador
 
 La app consulta el último release de GitHub (etiqueta `v<versionCode>`, archivo `calistonight.apk`) e
-instala con PackageInstaller. Vuelve a consultar al abrirla si pasó una hora. En español, la tarjeta muestra lo
+instala con PackageInstaller. Vuelve a consultar al abrirla si pasó una hora. En español, la tarjeta deja ver lo
 escrito para ese release (no lo de las versiones salteadas).
 
 Cada push a `main` (salvo con `[skip ci]`) publica un release. Su explicación sale de `RELEASE_NOTES.md`, que se

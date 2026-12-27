@@ -1,6 +1,6 @@
 ## Novedades
 
-- La tarjeta de actualización muestra qué cambió en la versión nueva.
+- En la tarjeta de actualización, «Ver qué cambió» muestra las novedades de la versión nueva.
 - La app vuelve a buscar actualizaciones al abrirla, aunque el servidor lleve días encendido.
 
 ## Corregido

@@ -130,6 +130,6 @@
     <string name="heat_card_kept">Let it cool down. Quality is not lowered: that option is off.</string>
     <!-- Release notes are written in Spanish. -->
     <bool name="show_release_notes">false</bool>
-    <string name="notes_more">See all changes</string>
-    <string name="notes_less">Show less</string>
+    <string name="notes_show">What’s new</string>
+    <string name="notes_hide">Hide</string>
 </resources>
