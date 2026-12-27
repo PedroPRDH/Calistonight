@@ -44,6 +44,8 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
 - Precisión del usuario sobre esa prueba: no queda en negro. Tras un momento negro se ve la pantalla de la tablet
   casi congelada, que se actualiza muy de a poco. Pendiente: la prueba a 720p y una foto de las estadísticas de
   rendimiento de Moonlight (tiempo de decodificación y cuadros perdidos).
+- Después de probar HEVC (27/12/2026) el Chromecast quedó trabado y hubo que desenchufarlo. La causa sigue sin
+  confirmar; H.264 queda como opción recomendada.
 
 ## AV1
 
