@@ -51,6 +51,16 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
 - Confirmado con el informe: el teléfono pidió HEVC (1280×720, Main nivel 4.0, 2 slices por cuadro) y se envió a
   18–30 fps sin problemas a la vista. La transmisión HEVC es válida; la falla es propia del Chromecast 4K.
 
+## Transmitir con la pantalla apagada
+
+- Con el botón de encendido no se puede: desde Android 15 QPR1 bloquear el equipo detiene MediaProjection
+  ([Android](https://developer.android.com/media/grow/media-projection)).
+- scrcpy apaga solo el panel sin bloquear, con permisos de shell; desde Android 15 existe `cmd display power-off 0`
+  ([scrcpy](https://github.com/Genymobile/scrcpy/blob/master/doc/device.md)). Se podría hacer con el servicio de
+  Shizuku que ya tiene la app, restaurando la pantalla al terminar. Sin probar.
+- Sin Shizuku solo queda bajar el brillo al mínimo (permiso «Modificar ajustes del sistema»).
+- Pendiente de que el usuario elija.
+
 ## AV1
 
 - No se implementó: hace falta un codificador AV1 por hardware en el equipo que transmite, y la Xiaomi Pad 8 no
