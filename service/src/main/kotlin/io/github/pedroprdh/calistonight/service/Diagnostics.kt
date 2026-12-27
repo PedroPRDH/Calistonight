@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.os.PowerManager
 import android.util.Log
+import io.github.pedroprdh.calistonight.media.hardwareVideoEncoders
 import io.github.pedroprdh.calistonight.remote.ShizukuLink
 import java.io.File
 import java.text.SimpleDateFormat
@@ -61,6 +62,7 @@ object Diagnostics {
             "battery unrestricted: ${power.isIgnoringBatteryOptimizations(context.packageName)}, " +
                 "thermal status: ${power.currentThermalStatus}",
         )
+        appendLine("hardware video encoders: ${hardwareVideoEncoders()}")
         appendLine("Shizuku: ${ShizukuLink.state}")
         appendLine(VideoSettings.load(context).toString())
         val status = HostRuntime.status

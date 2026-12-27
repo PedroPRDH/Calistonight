@@ -3,6 +3,9 @@ package io.github.pedroprdh.calistonight.stream
 
 enum class VideoCodec { H264, HEVC }
 
+/** How the decoder expects RGB to have become luma and chroma. */
+data class VideoColor(val bt709: Boolean, val fullRange: Boolean)
+
 /** What the client asked for. [bitrateKbps] already leaves room for error correction. */
 data class VideoConfig(
     val width: Int,
@@ -10,6 +13,8 @@ data class VideoConfig(
     val fps: Int,
     val bitrateKbps: Int,
     val codec: VideoCodec = VideoCodec.H264,
+    /** Null if the client did not say. */
+    val color: VideoColor? = null,
 )
 
 /** One H.264 or HEVC access unit in Annex B form. The arrays are only valid during [FrameSink.onFrame]. */

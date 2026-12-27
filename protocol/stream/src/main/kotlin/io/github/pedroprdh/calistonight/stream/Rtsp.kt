@@ -75,6 +75,11 @@ internal class Announcement(
     val audioQos: Int,
 ) {
     companion object {
+        /** Colour space in the upper bits (0 is BT.601, then 709 and 2020), full range in bit 0. */
+        private fun color(mode: Int): VideoColor? =
+            // BT.2020 is for HDR, which this host does not send.
+            if (mode < 0) null else VideoColor(bt709 = mode shr 1 != 0, fullRange = mode and 1 != 0)
+
         /** @return null if the client asked for something this host cannot do. */
         fun parse(sdp: String): Announcement? {
             val attributes = sdp.lineSequence()
@@ -99,7 +104,7 @@ internal class Announcement(
             val encryption = number("x-ss-general.encryptionEnabled", 0)
 
             return Announcement(
-                VideoConfig(width, height, fps, bitrate, codec),
+                VideoConfig(width, height, fps, bitrate, codec, color(number("x-nv-video[0].encoderCscMode"))),
                 packetSize,
                 number("x-nv-vqos[0].fec.minRequiredFecPackets", 0).coerceIn(0, 16),
                 encryption,

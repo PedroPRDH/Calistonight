@@ -10,6 +10,7 @@ import android.hardware.display.DisplayManager
 import android.hardware.display.VirtualDisplay
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
+import android.media.MediaCodecInfo.CodecProfileLevel
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.projection.MediaProjection
@@ -23,8 +24,12 @@ import io.github.pedroprdh.calistonight.input.PictureMode
 import io.github.pedroprdh.calistonight.stream.EncodedFrame
 import io.github.pedroprdh.calistonight.stream.FrameSink
 import io.github.pedroprdh.calistonight.stream.VideoCodec
+import io.github.pedroprdh.calistonight.stream.VideoColor
 import io.github.pedroprdh.calistonight.stream.VideoConfig
 import io.github.pedroprdh.calistonight.stream.VideoSource
+import io.github.pedroprdh.calistonight.stream.declaredProfile
+import io.github.pedroprdh.calistonight.stream.h264Level
+import io.github.pedroprdh.calistonight.stream.hevcLevel
 import io.github.pedroprdh.calistonight.stream.nalTypes
 import kotlin.concurrent.thread
 
@@ -363,29 +368,68 @@ class ScreenVideoSource(
             VideoCodec.H264 -> MediaFormat.MIMETYPE_VIDEO_AVC
             VideoCodec.HEVC -> MediaFormat.MIMETYPE_VIDEO_HEVC
         }
-        var lowLatency = true
+        // Some encoders reject optional keys: first drop profile and colour, then the rest.
+        var attempt = 0
         while (true) {
             val codec = MediaCodec.createEncoderByType(mime)
             try {
                 val (width, height) = supportedSize(codec, mime, config.width, config.height, limits.maxHeight)
-                codec.configure(
-                    format(mime, width, height, fps, bitrate * 1000, lowLatency),
-                    null,
-                    null,
-                    MediaCodec.CONFIGURE_FLAG_ENCODE,
-                )
+                val format = format(mime, width, height, fps, bitrate * 1000, lowLatency = attempt < 2)
+                if (attempt == 0) {
+                    setProfile(format, codec, config.codec, width, height, fps, bitrate)
+                    config.color?.let { setColor(format, it) }
+                }
+                codec.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
                 val surface = codec.createInputSurface()
                 codec.start()
-                log("encoder ${codec.name}: ${width}x$height, $fps fps, $bitrate kbit/s")
+                log("encoder ${codec.name}: ${width}x$height, $fps fps, $bitrate kbit/s, colours ${config.color}")
                 return Encoder(codec, surface, width, height, bitrate * 1000, fps, config.codec)
             } catch (e: RuntimeException) {
                 codec.release()
-                // Some encoders reject the optional keys; try again without them.
-                if (!lowLatency) throw e
-                log("encoder rejected the low-latency settings: $e")
-                lowLatency = false
+                if (attempt == 2) throw e
+                log("encoder rejected the ${if (attempt == 0) "profile and colour" else "low-latency"} settings: $e")
+                attempt++
             }
         }
+    }
+
+    /**
+     * H.264 High profile looks better than Baseline at the same bitrate, and the lowest level
+     * that fits keeps receivers from refusing the stream or holding frames back.
+     */
+    private fun setProfile(
+        format: MediaFormat,
+        codec: MediaCodec,
+        videoCodec: VideoCodec,
+        width: Int,
+        height: Int,
+        fps: Int,
+        kbps: Int,
+    ) {
+        val (profile, level) = when (videoCodec) {
+            VideoCodec.H264 -> CodecProfileLevel.AVCProfileHigh to
+                AVC_LEVELS.getValue(h264Level(width, height, fps, kbps))
+            VideoCodec.HEVC -> CodecProfileLevel.HEVCProfileMain to
+                HEVC_LEVELS.getValue(hevcLevel(width, height, fps, kbps))
+        }
+        val mime = format.getString(MediaFormat.KEY_MIME)
+        val offered = codec.codecInfo.getCapabilitiesForType(mime).profileLevels
+        if (offered.none { it.profile == profile }) return
+        format.setInteger(MediaFormat.KEY_PROFILE, profile)
+        format.setInteger(MediaFormat.KEY_LEVEL, level)
+    }
+
+    /** Converts the screen's RGB the way the receiver will convert it back. */
+    private fun setColor(format: MediaFormat, color: VideoColor) {
+        format.setInteger(
+            MediaFormat.KEY_COLOR_STANDARD,
+            if (color.bt709) MediaFormat.COLOR_STANDARD_BT709 else MediaFormat.COLOR_STANDARD_BT601_NTSC,
+        )
+        format.setInteger(
+            MediaFormat.KEY_COLOR_RANGE,
+            if (color.fullRange) MediaFormat.COLOR_RANGE_FULL else MediaFormat.COLOR_RANGE_LIMITED,
+        )
+        format.setInteger(MediaFormat.KEY_COLOR_TRANSFER, MediaFormat.COLOR_TRANSFER_SDR_VIDEO)
     }
 
     /** The requested size, scaled down with the same shape until the encoder takes it. */
@@ -478,6 +522,7 @@ class ScreenVideoSource(
                     )
                     // The bytes say which profile, level and buffering the decoder is asked for.
                     codecConfig?.let { bytes ->
+                        declaredProfile(source.videoCodec, bytes)?.let { log("the video declares $it") }
                         log("parameter set bytes: " + bytes.joinToString("") { "%02x".format(it) })
                     }
                 }
@@ -520,5 +565,26 @@ class ScreenVideoSource(
             }
         }
         const val REDRAW_AFTER_NANOS = 250_000_000L
+
+        // Keyed by level times ten, as h264Level and hevcLevel give it.
+        val AVC_LEVELS = mapOf(
+            31 to CodecProfileLevel.AVCLevel31,
+            32 to CodecProfileLevel.AVCLevel32,
+            40 to CodecProfileLevel.AVCLevel4,
+            41 to CodecProfileLevel.AVCLevel41,
+            42 to CodecProfileLevel.AVCLevel42,
+            50 to CodecProfileLevel.AVCLevel5,
+            51 to CodecProfileLevel.AVCLevel51,
+            52 to CodecProfileLevel.AVCLevel52,
+        )
+        val HEVC_LEVELS = mapOf(
+            31 to CodecProfileLevel.HEVCMainTierLevel31,
+            40 to CodecProfileLevel.HEVCMainTierLevel4,
+            41 to CodecProfileLevel.HEVCMainTierLevel41,
+            50 to CodecProfileLevel.HEVCMainTierLevel5,
+            51 to CodecProfileLevel.HEVCMainTierLevel51,
+            52 to CodecProfileLevel.HEVCMainTierLevel52,
+            60 to CodecProfileLevel.HEVCMainTierLevel6,
+        )
     }
 }

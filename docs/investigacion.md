@@ -32,7 +32,17 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
   clave estándar para fijarlo en el codificador, así que no se sabe si es la causa.
 - El informe de diagnóstico ahora anota además los bytes de VPS, SPS y PPS (perfil, nivel y búferes que se piden
   al decodificador) y lo que pide el cliente, incluidos los cuadros de referencia.
+- El 27/12/2026 se fijaron perfil Main y el nivel más bajo que alcanza (antes los elegía el codificador), por si
+  el receptor rechazaba lo elegido. No se sabe si cambia algo.
 - Para seguir hace falta: el modelo del Chromecast y un informe de diagnóstico tras probar HEVC.
+
+## AV1
+
+- No se implementó: hace falta un codificador AV1 por hardware en el equipo que transmite. Las especificaciones
+  publicadas del Snapdragon 8s Gen 4 no dejan claro que lo tenga
+  ([Qualcomm](https://www.qualcomm.com/smartphones/products/8-series/snapdragon-8s-gen-4-mobile-platform);
+  [GadgetVersus](https://gadgetversus.com/processor/qualcomm-sm8735-snapdragon-8s-gen-4-specs/) solo lo lista para
+  decodificar). El informe de diagnóstico lista los codificadores por hardware del equipo para confirmarlo.
 
 ## nanaoniiiii/sunshine
 
