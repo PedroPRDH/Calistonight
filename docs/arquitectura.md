@@ -50,6 +50,11 @@ tools/interop/ C     empareja y transmite con el código oficial de moonlight-co
   cliente lo pide.
 - Bitrate adaptativo: `BitrateController` baja un porcentaje según los informes de pérdida (0x5502) y los
   pedidos de cuadro clave, y lo recupera de a poco.
+- Temperatura: `HeatGovernor` sube de nivel en cuanto Android informa estado grave y baja recién tras un minuto
+  más fresco. Menos bitrate se aplica en el codificador en marcha; menos FPS necesita otro codificador del mismo
+  tamaño, que empieza con un cuadro clave.
+- Prioridad: si el ANNOUNCE trae `qosTrafficType` distinto de 0, el video sale con DSCP 40 y el audio con 48,
+  como en Sunshine.
 - «Ampliar» en pantallas con recorte de cámara: se mide el negro en los bordes para saber si la app centró
   su imagen en toda la pantalla o esquivando la cámara.
 - Opus con bitrate constante: la FEC de audio (4+2) exige paquetes del mismo tamaño. Se usa libopus porque

@@ -61,7 +61,11 @@ dependencies {
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.activity.compose)
+<<<<<<< HEAD
     screenshotTestImplementation(platform(libs.compose.bom))
     screenshotTestImplementation("androidx.compose.ui:ui-tooling")
     screenshotTestImplementation("com.android.tools.screenshot:screenshot-validation-api:0.0.1-alpha16")
+=======
+    testImplementation(libs.junit)
+>>>>>>> novedades-en-la-app
 }

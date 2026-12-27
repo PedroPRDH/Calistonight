@@ -61,6 +61,7 @@ fun HostScreen(
     val status = rememberHostStatus(context)
     val remote = rememberRemoteState()
     val update = rememberUpdateState(context)
+    LaunchedEffect(resumes) { Updater.refresh(context) }
     var settings by remember { mutableStateOf(VideoSettings.load(context)) }
     var localNetworkDenied by rememberSaveable { mutableStateOf(false) }
 
@@ -185,8 +186,6 @@ private fun rememberUpdateState(context: Context): UpdateState {
     var state by remember { mutableStateOf(Updater.state) }
     DisposableEffect(context) {
         val subscription = Updater.observe { context.mainExecutor.execute { state = Updater.state } }
-        // Once per process; afterwards the button asks again.
-        if (Updater.state == UpdateState.Idle) Updater.check(context)
         onDispose { subscription.close() }
     }
     return state

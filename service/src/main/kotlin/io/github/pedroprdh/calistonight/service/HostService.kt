@@ -291,10 +291,12 @@ class HostService : Service() {
         HostRuntime.update { it.copy(overheated = heat != Heat.NORMAL) }
         updateServerNotification()
         // On the screen, so that it also reaches whoever is watching the stream.
-        if (before == Heat.NORMAL && HostRuntime.status.streamingTo != null) {
-            val warning = if (VideoSettings.load(this).coolDown) R.string.heat_lowering else R.string.heat_warning
-            mainHandler.post { Toast.makeText(applicationContext, warning, Toast.LENGTH_LONG).show() }
-        }
+        if (before == Heat.NORMAL && HostRuntime.status.streamingTo != null) warnAboutHeat()
+    }
+
+    private fun warnAboutHeat() {
+        val warning = if (VideoSettings.load(this).coolDown) R.string.heat_lowering else R.string.heat_warning
+        mainHandler.post { Toast.makeText(applicationContext, warning, Toast.LENGTH_LONG).show() }
     }
 
     private fun refreshAddresses() {
@@ -381,6 +383,7 @@ class HostService : Service() {
         }
         HostRuntime.update { it.copy(streamingTo = client, stream = null) }
         updateServerNotification()
+        if (client != null && heat != Heat.NORMAL) warnAboutHeat()
     }
 
     private fun showStats(stats: StreamStats) {
