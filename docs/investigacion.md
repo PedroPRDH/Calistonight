@@ -34,7 +34,8 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
   al decodificador) y lo que pide el cliente, incluidos los cuadros de referencia.
 - El 27/12/2026 se fijaron perfil Main y el nivel más bajo que alcanza (antes los elegía el codificador), por si
   el receptor rechazaba lo elegido. No se sabe si cambia algo.
-- Para seguir hace falta: el modelo del Chromecast y un informe de diagnóstico tras probar HEVC.
+- El receptor de prueba es un Chromecast con Google TV 4K (confirmado el 27/12/2026).
+- Para seguir hace falta un informe de diagnóstico tras probar HEVC.
 
 ## AV1
 

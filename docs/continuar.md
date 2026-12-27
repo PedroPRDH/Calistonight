@@ -29,8 +29,8 @@ cámara en la pantalla.
 ## Problemas conocidos
 
 - HEVC muestra pantalla negra enviando desde la Xiaomi Pad 8 a Moonlight en un Chromecast (26/12/2026): quedó como
-  opción experimental, apagada. Causa sin confirmar (ver `docs/investigacion.md`): falta el informe de diagnóstico
-  y el modelo del Chromecast.
+  opción experimental, apagada. Causa sin confirmar (ver `docs/investigacion.md`): falta el informe de diagnóstico.
+  El receptor es un Chromecast con Google TV 4K.
 - Con Shizuku el usuario no logra emparejar (falla de Shizuku en HyperOS).
 
 ## Sin confirmar en un equipo real
