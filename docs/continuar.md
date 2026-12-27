@@ -33,9 +33,9 @@ cámara en la pantalla.
   handshake, error 110»). El hilo de RTSP cambiaba la prioridad de los sockets de video y audio, que Android
   bloquea mientras otro hilo recibe. Java 21 en PC no los bloquea: `devhost` usa ahora `AndroidLikeSocket` para
   que `interop` lo detecte. Confirmado por el usuario con la 0.2.147 (27/12/2026): H.264 funciona bien.
-- HEVC muestra pantalla negra enviando desde la Xiaomi Pad 8 a Moonlight en un Chromecast (26/12/2026): quedó como
-  opción experimental, apagada. Causa sin confirmar (ver `docs/investigacion.md`): falta el informe de diagnóstico.
-  El receptor es un Chromecast con Google TV 4K.
+- HEVC falla en Moonlight en un Chromecast con Google TV 4K (imagen congelada o negra) y funciona en un Galaxy S22
+  Ultra. Desde el 27/12/2026 es una opción normal («HEVC», apagada por defecto) con ese aviso, por decisión del
+  usuario. Ver `docs/investigacion.md`.
 - Con Shizuku el usuario no logra emparejar (falla de Shizuku en HyperOS).
 
 ## Sin confirmar en un equipo real

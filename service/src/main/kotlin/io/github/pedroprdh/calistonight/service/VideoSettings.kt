@@ -15,7 +15,7 @@ data class VideoSettings(
     val picture: PictureMode = PictureMode.FIT,
     /**
      * Clients may use HEVC, which looks better at the same bitrate. Off unless asked for:
-     * on some devices it shows a black picture.
+     * on some receivers the picture stays black or frozen.
      */
     val hevc: Boolean = false,
     /** Video travels encrypted to clients that can decrypt it. */

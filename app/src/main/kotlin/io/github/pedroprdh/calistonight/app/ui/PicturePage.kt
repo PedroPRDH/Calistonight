@@ -172,15 +172,14 @@ private fun LimitsCard(model: UiModel, actions: UiActions) {
         Choice(stringResource(R.string.max_bitrate_mbps), listOf(0, 5, 10, 20, 40), settings.maxMbps, {
             if (it == 0) auto else "$it"
         }) { actions.changeSettings(settings.copy(maxMbps = it)) }
-        val experimental = stringResource(R.string.codec_experimental)
         Choice(stringResource(R.string.codec), listOf(false, true), settings.hevc, {
-            if (it) experimental else "H.264"
+            if (it) "HEVC" else "H.264"
         }) { actions.changeSettings(settings.copy(hevc = it)) }
         if (settings.hevc) {
             Text(
-                stringResource(R.string.codec_experimental_note),
+                stringResource(R.string.codec_hevc_note),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         Toggle(R.string.adaptive_bitrate, R.string.adaptive_bitrate_note, settings.adaptiveBitrate) {

@@ -86,8 +86,9 @@ Calistonight con Shizuku activo o ejecutá `adb shell wm size reset`.
 
 ## Video
 
-- **Códec:** por defecto se transmite en H.264. La opción **Experimental** permite además HEVC (H.265), que se ve
-  mejor con el mismo ancho de banda, pero en algunos equipos deja la pantalla en negro.
+- **Códec:** por defecto se transmite en H.264. La opción **HEVC** (H.265) se ve mejor con el mismo ancho de banda,
+  pero no funciona en todos los receptores: en un Chromecast 4K la imagen queda congelada. Ahí conviene H.264,
+  elegido en la app o en Moonlight.
 - **Calidad:** H.264 se codifica en perfil High, con los colores que pide el receptor.
 - **Demora:** las estadísticas de Moonlight muestran cuánto tarda el host en capturar, codificar y enviar.
 - **Modo Multimedia** (en *Imagen*): para películas y videos. Codifica hasta 30 cuadros por segundo con un 50 % más
@@ -150,7 +151,7 @@ confirmación. **Ver qué cambió** muestra las novedades. Si tenías instalada 
 | Descubrimiento en la red y emparejamiento por PIN | Funciona en equipos reales |
 | Video H.264 y sonido estéreo | Funciona en equipos reales |
 | Modos de imagen (salvo «Adaptar pantalla»), interfaz y actualizador | Funcionan en equipos reales |
-| HEVC | Experimental: pantalla negra en el equipo de prueba |
+| HEVC | Funciona con un Galaxy S22 Ultra como receptor; falla en un Chromecast 4K |
 | Control remoto | Escrito; falta probarlo en un equipo real |
 | Segundo plano, reconexión, diagnóstico, bitrate adaptativo, temperatura y prioridad en Wi-Fi | Escritos; falta probarlos a fondo |
 
