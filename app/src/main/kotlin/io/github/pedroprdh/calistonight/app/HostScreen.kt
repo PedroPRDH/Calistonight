@@ -74,6 +74,7 @@ fun HostScreen(
     val audioAllowed = remember(resumes, status) {
         context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
     }
+    val overlayAllowed = remember(resumes) { Settings.canDrawOverlays(context) }
     // Shizuku may have been started while the app was away.
     LaunchedEffect(resumes) { ShizukuLink.refresh() }
 
@@ -116,6 +117,7 @@ fun HostScreen(
         screenAspect = remember { screenAspect(context) },
         theme = theme,
         autoStart = autoStart,
+        overlayAllowed = overlayAllowed,
         canAddTile = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
     )
     val actions = UiActions(
@@ -154,6 +156,9 @@ fun HostScreen(
         install = { Updater.install(context, it) },
         changeTheme = onTheme,
         changeAutoStart = onAutoStart,
+        allowOverlay = {
+            open(context, Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${context.packageName}"))
+        },
     )
     HostUi(model, actions)
 }
@@ -206,6 +211,10 @@ private const val SHIZUKU_DOWNLOAD = "https://shizuku.rikka.app/download/"
 
 private fun open(context: Context, url: String) {
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+}
+
+private fun open(context: Context, action: String, data: Uri) {
+    context.startActivity(Intent(action, data))
 }
 
 private fun openShizuku(context: Context) {

@@ -29,6 +29,8 @@ data class UiModel(
     val canAddTile: Boolean = false,
     /** Start the host as soon as the app is opened. */
     val autoStart: Boolean = false,
+    /** Allowed to show a window over other apps, which dimming the screen needs. */
+    val overlayAllowed: Boolean = true,
 )
 
 /** Everything the user can do on it. */
@@ -53,4 +55,5 @@ class UiActions(
     val install: (Release) -> Unit = {},
     val changeTheme: (ThemeMode) -> Unit = {},
     val changeAutoStart: (Boolean) -> Unit = {},
+    val allowOverlay: () -> Unit = {},
 )

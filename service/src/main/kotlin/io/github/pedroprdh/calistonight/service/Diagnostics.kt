@@ -6,6 +6,7 @@ import android.app.ApplicationExitInfo
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
+import android.provider.Settings
 import android.util.Log
 import io.github.pedroprdh.calistonight.media.hardwareVideoEncoders
 import io.github.pedroprdh.calistonight.remote.ShizukuLink
@@ -64,6 +65,7 @@ object Diagnostics {
         )
         appendLine("hardware video encoders: ${hardwareVideoEncoders()}")
         appendLine("Shizuku: ${ShizukuLink.state}")
+        appendLine("draw over other apps: ${Settings.canDrawOverlays(context)}")
         appendLine(VideoSettings.load(context).toString())
         val status = HostRuntime.status
         appendLine("host: ${status.state}, capture: ${status.captureAllowed}, streaming to: ${status.streamingTo}")

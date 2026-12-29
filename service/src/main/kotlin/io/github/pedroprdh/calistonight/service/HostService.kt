@@ -59,6 +59,7 @@ class HostService : Service() {
     private var governor = HeatGovernor() // lifecycle thread
     @Volatile private var heat = Heat.NORMAL
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val dimmer by lazy { ScreenDimmer(applicationContext, Diagnostics::log) } // main thread
     private val recheckHeat = Runnable { lifecycle.execute(::followHeat) }
 
     private val thermalListener = PowerManager.OnThermalStatusChangedListener { status ->
@@ -382,6 +383,8 @@ class HostService : Service() {
                 .createWifiLock(mode, "$TAG:stream")
                 .apply { acquire() }
         }
+        val dim = client != null && VideoSettings.load(this).dim
+        mainHandler.post { if (dim) dimmer.start() else dimmer.stop() }
         HostRuntime.update { it.copy(streamingTo = client, stream = null) }
         updateServerNotification()
         if (client != null && heat != Heat.NORMAL) warnAboutHeat()
@@ -430,6 +433,7 @@ class HostService : Service() {
         screenLock = null
         wifiLock?.release()
         wifiLock = null
+        mainHandler.post { dimmer.stop() }
         HostRuntime.pins.onChange = {}
         // An update on its way while the service stopped would leave this one behind. Android
         // ignores the call if a newer instance already holds it in the foreground.

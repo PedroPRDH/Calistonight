@@ -61,7 +61,7 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
 - Sin Shizuku solo queda bajar el brillo al mínimo. MoonCast lo hace con una ventana transparente encima de todo
   (`screenBrightness = 0`, permiso «Mostrar sobre otras apps»): no cambia el brillo guardado, se deshace sola si
   la app muere y el primer toque solo restaura. Es mejor que escribir los ajustes del sistema. Sin probar.
-- Pendiente de que el usuario elija.
+- El usuario eligió atenuar (29/12/2026), como etapa 1 de [hoja-de-ruta.md](hoja-de-ruta.md).
 
 ## AV1
 

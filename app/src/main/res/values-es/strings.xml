@@ -135,4 +135,8 @@
     <bool name="show_release_notes">true</bool>
     <string name="notes_show">Ver qué cambió</string>
     <string name="notes_hide">Ocultar</string>
+    <string name="dim_screen">Atenuar la pantalla al transmitir</string>
+    <string name="dim_screen_note">Brillo al mínimo, no la apaga. Si la tocás vuelve por 15 segundos.</string>
+    <string name="dim_screen_missing">Para atenuarla, permití que Calistonight se muestre sobre otras apps.</string>
+    <string name="dim_screen_allow">Permitir</string>
 </resources>

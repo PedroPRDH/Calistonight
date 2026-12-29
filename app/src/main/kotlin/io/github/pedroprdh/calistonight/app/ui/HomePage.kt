@@ -165,11 +165,26 @@ private fun StatusCard(model: UiModel, actions: UiActions) {
                     Text(stringResource(R.string.stop), style = MaterialTheme.typography.titleMedium)
                 }
             } else {
+                DimOption(model, actions)
                 Button(onClick = actions.start, modifier = Modifier.fillMaxWidth().height(56.dp)) {
                     Text(stringResource(R.string.start), style = MaterialTheme.typography.titleMedium)
                 }
             }
         }
+    }
+}
+
+/** Chosen before starting the host; asks for the permission it needs when turned on. */
+@Composable
+private fun DimOption(model: UiModel, actions: UiActions) {
+    val settings = model.settings
+    Toggle(R.string.dim_screen, R.string.dim_screen_note, settings.dim) {
+        actions.changeSettings(settings.copy(dim = it))
+        if (it && !model.overlayAllowed) actions.allowOverlay()
+    }
+    if (settings.dim && !model.overlayAllowed) {
+        Text(stringResource(R.string.dim_screen_missing), color = MaterialTheme.colorScheme.error)
+        FilledTonalButton(onClick = actions.allowOverlay) { Text(stringResource(R.string.dim_screen_allow)) }
     }
 }
 

@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <!-- Keeps the screen and Wi-Fi awake while capturing and streaming. -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Optional: an empty window over the screen lowers its brightness while streaming. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- To capture what other apps play; the microphone is never used. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

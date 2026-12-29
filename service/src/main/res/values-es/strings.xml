@@ -21,4 +21,5 @@
     <string name="heat_title">El equipo está caliente</string>
     <string name="heat_warning">El equipo está caliente. Dejalo enfriar.</string>
     <string name="heat_lowering">El equipo está caliente: la transmisión baja hasta que se enfríe.</string>
+    <string name="dim_soon">La pantalla se atenúa en 5 segundos. Tocala para volver a verla.</string>
 </resources>

@@ -137,4 +137,8 @@
     <bool name="show_release_notes">false</bool>
     <string name="notes_show">What’s new</string>
     <string name="notes_hide">Hide</string>
+    <string name="dim_screen">Dim the screen while streaming</string>
+    <string name="dim_screen_note">Minimum brightness, not off. A touch brings it back for 15 seconds.</string>
+    <string name="dim_screen_missing">To dim it, allow Calistonight to show over other apps.</string>
+    <string name="dim_screen_allow">Allow</string>
 </resources>

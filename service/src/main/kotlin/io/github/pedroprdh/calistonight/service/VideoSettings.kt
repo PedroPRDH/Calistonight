@@ -28,6 +28,8 @@ data class VideoSettings(
     val showInfo: Boolean = false,
     /** Quality over responsiveness, for watching films and videos. */
     val media: Boolean = false,
+    /** This device's screen at minimum brightness while streaming. Needs to draw over other apps. */
+    val dim: Boolean = false,
 ) {
     fun save(context: Context) {
         preferences(context).edit()
@@ -41,6 +43,7 @@ data class VideoSettings(
             .putBoolean(COOL_DOWN, coolDown)
             .putBoolean(INFO, showInfo)
             .putBoolean(MEDIA, media)
+            .putBoolean(DIM, dim)
             .apply()
     }
 
@@ -56,6 +59,7 @@ data class VideoSettings(
         private const val COOL_DOWN = "coolDown"
         private const val INFO = "showInfo"
         private const val MEDIA = "media"
+        private const val DIM = "dim"
 
         fun load(context: Context): VideoSettings = preferences(context).let {
             VideoSettings(
@@ -70,6 +74,7 @@ data class VideoSettings(
                 coolDown = it.getBoolean(COOL_DOWN, true),
                 showInfo = it.getBoolean(INFO, false),
                 media = it.getBoolean(MEDIA, false),
+                dim = it.getBoolean(DIM, false),
             )
         }
 

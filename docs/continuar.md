@@ -49,6 +49,7 @@ cámara en la pantalla.
 - La notificación de captura detenida, «No restringir» en HyperOS, el cambio de red y el informe de diagnóstico.
 - El perfil High, el nivel, los colores y la demora que se informa a Moonlight (0.2.146 en adelante).
 - El modo multimedia: la fluidez y la sincronía del sonido en el televisor no se comentaron.
+- Atenuar la pantalla (etapa 1 de `docs/hoja-de-ruta.md`), en especial en HyperOS.
 - Cuánto tarda cada cuadro, fluidez a 60 FPS, temperatura y consumo.
 
 ## Actualizador
@@ -67,6 +68,8 @@ usó Compose Preview Screenshot Testing en una rama temporal de CI (`interfaz-ca
 fusiona en `main`. Las del README están en `docs/img/`.
 
 ## Sigue
+
+Primero, `docs/hoja-de-ruta.md`: el usuario prueba cada etapa antes de la siguiente. Además:
 
 1. Probar el control remoto cuando Shizuku funcione: toques, mouse relativo y absoluto, teclado (con ñ y
    acentos) y mando.

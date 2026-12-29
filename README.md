@@ -98,6 +98,8 @@ Calistonight con Shizuku activo o ejecutá `adb shell wm size reset`.
 - **Bitrate adaptativo:** si la red pierde datos, baja la calidad y después la recupera.
 - **Temperatura:** si Android informa que el equipo está muy caliente, la app avisa y transmite a 30 fps y con
   menos bitrate hasta que se enfría. Se puede desactivar la bajada; el aviso queda.
+- **Atenuar la pantalla:** opcional; se elige en *Inicio* antes de iniciar el servidor. Mientras transmite, baja el
+  brillo al mínimo (no apaga la pantalla); un toque lo devuelve por 15 segundos. Pide «Mostrar sobre otras apps».
 - **Prioridad en el Wi-Fi:** cuando Moonlight lo pide (en la red local), los paquetes de video y audio van marcados
   (DSCP) para que el router los pueda atender antes. Depende del router.
 - **Cifrado:** el video viaja cifrado (AES-GCM) a los receptores que lo soportan. Se puede desactivar si el equipo
@@ -153,7 +155,7 @@ confirmación. **Ver qué cambió** muestra las novedades. Si tenías instalada 
 | Modos de imagen (salvo «Adaptar pantalla»), interfaz y actualizador | Funcionan en equipos reales |
 | HEVC | Funciona con un Galaxy S22 Ultra como receptor; falla en un Chromecast 4K |
 | Control remoto | Escrito; falta probarlo en un equipo real |
-| Segundo plano, reconexión, diagnóstico, bitrate adaptativo, temperatura y prioridad en Wi-Fi | Escritos; falta probarlos a fondo |
+| Segundo plano, reconexión, diagnóstico, bitrate adaptativo, temperatura, prioridad en Wi-Fi y atenuar la pantalla | Escritos; falta probarlos a fondo |
 
 El detalle está en [docs/continuar.md](docs/continuar.md).
 
