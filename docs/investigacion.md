@@ -58,13 +58,32 @@ Referencias: [API InputMethod de accesibilidad](https://developer.android.com/re
 - scrcpy apaga solo el panel sin bloquear, con permisos de shell; desde Android 15 existe `cmd display power-off 0`
   ([scrcpy](https://github.com/Genymobile/scrcpy/blob/master/doc/device.md)). Se podría hacer con el servicio de
   Shizuku que ya tiene la app, restaurando la pantalla al terminar. Sin probar.
-- Sin Shizuku solo queda bajar el brillo al mínimo (permiso «Modificar ajustes del sistema»).
+- Sin Shizuku solo queda bajar el brillo al mínimo. MoonCast lo hace con una ventana transparente encima de todo
+  (`screenBrightness = 0`, permiso «Mostrar sobre otras apps»): no cambia el brillo guardado, se deshace sola si
+  la app muere y el primer toque solo restaura. Es mejor que escribir los ajustes del sistema. Sin probar.
 - Pendiente de que el usuario elija.
 
 ## AV1
 
 - No se implementó: hace falta un codificador AV1 por hardware en el equipo que transmite, y la Xiaomi Pad 8 no
   tiene (su informe de diagnóstico del 27/12/2026 lista H.264 y HEVC).
+
+## MoonCast y Mirror
+
+Revisado el 29/12/2026: [meta-tabchen/MoonCast](https://github.com/meta-tabchen/MoonCast) 0.9 (commit `1e510b3`,
+GPL-3.0). Su servidor de Moonlight es Sunshine en C++, tomado de
+[jqssun/android-display-mirror](https://github.com/jqssun/android-display-mirror) (Mirror, GPL-3.0; de este solo se
+leyó la página). No se copió código ni se ejecutó nada.
+
+| Idea | Notas |
+| --- | --- |
+| Atenuar la pantalla con una ventana transparente | Ver «Transmitir con la pantalla apagada». No necesita Shizuku. |
+| Pausar imagen y sonido sin desconectar | Repiten el último cuadro. Sirve para escribir una contraseña. |
+| Claves de baja latencia del codificador | `vendor.qti-ext-enc-low-latency.enable` (H.264), `latency = 0` y `operating-rate`. No midieron el efecto; acá se puede medir con «ms from capture to network». |
+| Apagado del panel con plazo que se renueva | Si nadie lo renueva en 30 s, se restaura. Ellos lo tienen desactivado hasta probarlo en equipos reales. |
+
+No aporta: para HEVC en el Chromecast no hacen nada distinto (nivel 5.1 fijo, sin ajustes de columnas); AirPlay,
+navegador, receptor para TV y varios receptores quedan fuera del alcance.
 
 ## nanaoniiiii/sunshine
 
